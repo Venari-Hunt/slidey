@@ -4,7 +4,7 @@
 //   node scripts/overview-check.mjs <deck.md> <outDir>
 // Needs a built reveal-dist (pnpm run reveal:build).
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
@@ -186,6 +186,12 @@ try {
     console.error(e);
 }
 console.log(failed ? `${failed} failed` : "all ok", out);
-browser.kill();
 server.close();
+// The browser holds its folder until it is gone.
+await new Promise((r) => { browser.once("exit", r); browser.kill(); setTimeout(r, 3000); });
+try {
+    rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+} catch (e) {
+    console.log("left behind:", work, e.code);
+}
 process.exit(failed ? 1 : 0);
