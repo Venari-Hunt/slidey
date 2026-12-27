@@ -92,8 +92,8 @@ const panel = (light) => `<!doctype html><html><style>
     addEventListener("message", (e) => {
         try { heard.push(JSON.parse(e.data)); } catch { return; }
         if (heard.at(-1).slidey === "overview-ready") tell({ slidey: "overview-colors", ...${JSON.stringify(light
-            ? { hover: "rgba(0,0,0,0.067)", text: "#222222", muted: "#5c5c5c", ring: "#a87b10" }
-            : { hover: "rgba(255,255,255,0.067)", text: "#dadada", muted: "#b3b3b3", ring: "#e0b84c" })} });
+            ? { hover: "rgba(0,0,0,0.067)", text: "#222222", muted: "#5c5c5c", ring: "hsl(258,88%,66%)" }
+            : { hover: "rgba(255,255,255,0.067)", text: "#dadada", muted: "#b3b3b3", ring: "#ffc800" })} });
     });
     deck.src = "/deck.html?${OVERVIEW_QUERY}";
 </script></body></html>`;

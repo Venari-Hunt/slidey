@@ -5,7 +5,7 @@ Upstream (Slides Extended) history is frozen in `CHANGELOG-upstream-slides-exten
 
 ## [Unreleased]
 
-- **Slide overview as cards.** Each slide is now a rounded card with its number and title under the picture. A narrow sidebar shows one column; a wider panel shows as many cards side by side as fit. The current slide has an amber ring, the card under the mouse lights up, and the keyboard works too (Tab to a card, Enter to go to its slide). Colors follow your Obsidian theme, light or dark.
+- **Slide overview as cards.** Each slide is now a rounded card with its number and title under the picture. A narrow sidebar shows one column; a wider panel shows as many cards side by side as fit. The current slide has a ring in your accent color, the card under the mouse lights up, and the keyboard works too (Tab to a card, Enter to go to its slide). Colors follow your Obsidian theme, light or dark.
 
 - **Code line focus.** Mark lines in a code fence, ```` ```js [2-3] ````, and those lines stay lit on an amber tint while the rest dims (auto decks pick this look by themselves; the `/` menu offers it as "Line focus"). Works in every deck through reveal.js's own syntax: `[2,4-5]` for several lines, `[1|3]` to step through them with the clicker, `[25: 1-2]` to start numbering at 25. Without the look, marked lines show reveal's line numbers.
 

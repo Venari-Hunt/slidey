@@ -265,10 +265,7 @@ export class SlideOverviewView extends ItemView {
             hover: of("--background-modifier-hover"),
             text: of("--text-normal"),
             muted: of("--text-muted"),
-            // The amber is too pale to see on a light panel.
-            ring: this.contentEl.closest(".theme-light")
-                ? "#a87b10"
-                : "#e0b84c",
+            ring: of("--interactive-accent"),
         });
     }
 
