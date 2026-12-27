@@ -12,8 +12,10 @@
 // blocks, so in Obsidian S asks the plugin to open the Slidey speaker view.
 
 export const AUDIENCE_QUERY = "slidey-audience";
+// minScale: reveal stops shrinking a deck at 20%, and the "next" picture is
+// smaller than that, so its sides were cut off.
 export const MIRROR_QUERY =
-    "slidey-mirror&controls=false&progress=false&slideNumber=false&keyboard=false&transition=none&backgroundTransition=none&fragments=true&overview=false";
+    "slidey-mirror&controls=false&progress=false&slideNumber=false&keyboard=false&transition=none&backgroundTransition=none&fragments=true&overview=false&minScale=0.01";
 
 export const SPEAKER_SCRIPT = `(function () {
     var audience = /[?&]slidey-audience\\b/.test(location.search);

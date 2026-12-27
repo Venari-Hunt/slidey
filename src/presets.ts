@@ -399,6 +399,11 @@ const MODIFIERS_CSS = `.reveal .slides section:not([class*="layout-image-full"])
 .reveal .slides section del{color:#a3a09a;text-decoration-color:var(--r-link-color);text-decoration-thickness:.08em}
 .reveal .slides section :not(pre) > code{font-size:.8em;padding:.08em .3em;border-radius:.2em;background:#1b1b1f;color:var(--r-main-color)}`;
 
+// A slide's own ground is painted on the page behind it. Print layout (PDF,
+// overview) shows every slide at once and copies one ground onto all of them,
+// so there each `.pdf-page` gets its own rule instead.
+const ON_SCREEN = "html:not(.reveal-print)";
+
 // Looks per layout (domain/slideLook.ts stamps `slidey-look-<layout>-<look>`).
 // The first look of each layout is today's look and has no rules here.
 const LOOK = (layout: string, look: string) =>
@@ -412,7 +417,7 @@ ${LOOK("title", "left")} h1 ~ p::before{content:"";display:block;width:1.9em;hei
     // Title: a 1-3 word line becomes an amber kicker above the heading.
     `${LOOK("title", "kicker")} h1 ~ p{order:-1;opacity:1;font:700 .63em/1 ${BODY_FONT};letter-spacing:.16em;text-transform:uppercase;color:var(--r-link-color);margin-bottom:.6em}`,
     // Section: big dim number beside the heading, or a "2 / 3" kicker and a progress rule.
-    `.reveal-viewport:has(.slides section.present:is(.slidey-look-section-number,.slidey-look-section-rule)){background:var(--r-background-color)}
+    `${ON_SCREEN} .reveal-viewport:has(.slides section.present:is(.slidey-look-section-number,.slidey-look-section-rule)){background:var(--r-background-color)}
 .reveal .slides section:is(.slidey-look-section-number,.slidey-look-section-rule) :is(h1,h2,h3,p){color:var(--r-heading-color)}
 ${LOOK("section", "number")} > div{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:.9em}
 ${LOOK("section", "number")} > div > *{margin:0;text-align:left}
@@ -497,11 +502,14 @@ export const HOUSE_THEME_CSS = `:root:root{--r-background-color:#141417;--r-main
 .reveal .slides section .callout-content > *{margin:.2em 0}
 .reveal .slides section > div:has(> .callout:only-child){align-items:center!important}
 .reveal .slides section > div > .callout:only-child{font-size:1.3em;min-width:50%}
-.reveal-viewport:has(.slides section.present[class*="layout-section"]){background:#3a2f12}
+${ON_SCREEN} .reveal-viewport:has(.slides section.present[class*="layout-section"]){background:#3a2f12}
+.pdf-page:has(> section[class*="layout-section"]:not(.slidey-look-section-number,.slidey-look-section-rule)){background:#3a2f12!important}
 .reveal .slides section[class*="layout-section"] :is(h1,h2,h3,p){color:#ffd45c}
 .reveal .slides section[class*="layout-section"] p{opacity:.8}
-.reveal-viewport:has(.slides section.present[class*="layout-code"]){background:#1b1b1f}
+${ON_SCREEN} .reveal-viewport:has(.slides section.present[class*="layout-code"]){background:#1b1b1f}
+.pdf-page:has(> section[class*="layout-code"]){background:#1b1b1f!important}
 .reveal .slides section[class*="layout-code"] pre{background:#141417;border-radius:.42em;box-shadow:none}
+.reveal .slides section[class*="layout-code"] pre code{background:none}
 .reveal .slides section:is([class*="layout-image-side"],[class*="layout-image-left"],[class*="layout-image-right"]) img{border-radius:.42em}
 ${MODIFIERS_CSS}
 ${LOOKS_CSS}`;

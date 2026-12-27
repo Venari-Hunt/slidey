@@ -2,7 +2,12 @@ import { type App, normalizePath, TFile } from "obsidian";
 
 /** Used when no template note is set, or it can't be found. */
 // Plain text and `---`: auto slides pick each slide's layout from what is on it.
-export const STARTER_DECK = `# Deck title
+// The `slides:` property marks the note as a deck; without it the `/` menu, the
+// slide dots and the overview take it for an ordinary note.
+export const STARTER_DECK = `---
+slides: separators
+---
+# Deck title
 
 A subtitle, or your name
 
