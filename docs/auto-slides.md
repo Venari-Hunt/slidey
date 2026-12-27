@@ -35,10 +35,11 @@ A `%% layout=x %%` line on the slide still wins: `PresetProcessor` (`LAYOUTS_KIN
 - **Bundled fonts** (0.27.0): `HOUSE_FONT` = "Slidey Poppins" (400/700/800) for `--r-heading-font` and `layout-statement` text; `BODY_FONT` = "Slidey Inter" (400/700 + italics) for `--r-main-font`. Latin-subset woff2 from `@fontsource` in `src/assets/fonts/` (OFL, notices there), inlined as data URLs by esbuild's `.woff2` loader in `src/reveal/houseFont.ts` (~140 KB of main.js), so export needs nothing extra. TeX Gyre Adventor (0.26.0) was dropped: too light, no heavier weight.
 - `autoDeckSize` makes auto decks 1280×720 (16:9) unless the frontmatter sets `width:` / `height:`; applied in `RevealRenderer.render` right after `getSlideOptions`.
 - Two-column in auto decks keeps the wrapper flex-centered and splits only the list (`column-count:2`, `align-self:stretch`). A list at `width:100%` plus its indent overflowed and text-fit shrank it to half size.
+- **A slide's own ground needs two rules.** On screen `.reveal-viewport:has(section.present…)` paints it. Print layout (PDF, overview) copies that one ground onto every page, so those rules are off there (`ON_SCREEN` in `presets.ts`) and `.pdf-page:has(> section…)` paints each page. A new layout with its own ground needs both.
 
 ## Starter deck
 
-`STARTER_DECK` (`src/obsidian/newDeck.ts`) is a plain-text `---` deck with no frontmatter, so **New slide deck** starts in auto mode.
+`STARTER_DECK` (`src/obsidian/newDeck.ts`) is a plain-text `---` deck whose only property is `slides: separators`, so **New slide deck** starts in auto mode and the `/` menu, the slide dots and the overview know it is a deck (`deckMode()` needs one of its keys; before 0.28.7 the starter had none and they ignored it).
 
 **Test note:** `02 - Projetos/Slidey/Tests/Sample talk - auto slides.md` (12 slides, every layout but code); `Tests/_slidey-title-cards-test.md` (3 title cards). Screenshots: headless Edge over CDP, see `docs/development.md`.
 

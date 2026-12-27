@@ -29,7 +29,7 @@ await esbuild.build({
             export { RevealRenderer } from "./src/reveal/revealRenderer";
             export { MarkdownProcessor } from "./src/obsidian/markdownProcessor";
             export { OVERVIEW_QUERY } from "./src/reveal/overviewScript";
-            export { DEFAULTS } from "./src/slidesExtended-constants";`,
+            export { DEFAULT_SETTINGS } from "./src/slidesExtended-constants";`,
         resolveDir: root,
         loader: "ts",
     },
@@ -57,10 +57,10 @@ await esbuild.build({
 });
 String.prototype.contains ??= function (s) { return this.includes(s); };
 Array.prototype.first ??= function () { return this[0]; };
-const { RevealRenderer, MarkdownProcessor, OVERVIEW_QUERY, DEFAULTS } = (await import(pathToFileURL(bundle).href)).default;
+const { RevealRenderer, MarkdownProcessor, OVERVIEW_QUERY, DEFAULT_SETTINGS } = (await import(pathToFileURL(bundle).href)).default;
 const folder = dirname(resolve(deck));
 const utils = {
-    getSettings: () => DEFAULTS,
+    getSettings: () => DEFAULT_SETTINGS,
     pluginDirectory: `${dist}/`,
     vaultDirectory: `${folder}/`,
     getThemeSearchPath: () => [join(dist, "css"), join(dist, "dist/theme")],
@@ -132,7 +132,8 @@ const waiting = new Map();
 const errors = [];
 ws.addEventListener("message", (m) => {
     const d = JSON.parse(m.data);
-    if (d.id) { waiting.get(d.id)?.(d); waiting.delete(d.id); }
+    const done = waiting.get(d.id);
+    if (typeof done === "function") { waiting.delete(d.id); done(d); }
     if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
 });
 const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
@@ -157,6 +158,8 @@ try {
         await sleep(600);
         const n = await run("cards.length");
         ok(`${look}: a card for every page`, n > 0 && n === await run(`heard.find((m) => m.slidey === "overview-ready").pages`), n);
+        const brown = await run(`cards.filter((c) => getComputedStyle(c.querySelector(".pdf-page")).backgroundColor === "rgb(58, 47, 18)" && !c.querySelector('section[class*="layout-section"]')).length`);
+        ok(`${look}: only section slides have the section's ground`, brown === 0, brown);
         await run("tell({ slidey: 'overview-current', page: 1 })");
         await sleep(500);
         ok(`${look}: the named card is outlined`, await run("cards.findIndex((c) => c.classList.contains('is-current'))") === 1);

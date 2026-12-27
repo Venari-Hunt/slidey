@@ -60,6 +60,17 @@ export class SlideOverviewView extends ItemView {
                 }
             }),
         );
+        // A deck just made is opened before Obsidian has read its properties.
+        this.registerEvent(
+            this.app.metadataCache.on("changed", (file) => {
+                if (
+                    file !== this.file &&
+                    file === this.app.workspace.getActiveFile()
+                ) {
+                    void this.showFile(file);
+                }
+            }),
+        );
         this.registerEvent(
             this.app.vault.on("modify", (file) => {
                 if (file === this.file) {

@@ -40,3 +40,13 @@ Obsidian must run with `--remote-debugging-port=9222` (standing permission to qu
 ## Slide screenshots without a visible window
 
 The preview iframe can't be screenshotted, and fullscreen hangs when the Obsidian window is hidden. Instead, launch headless Edge with `--remote-debugging-port`, `Page.navigate` to `http://localhost:3000/<vault path>`, step with `Reveal.slide(i)` and `Page.captureScreenshot` each slide (a Node script, ~40 lines). Edge's own `--screenshot` flag hangs on the deck's live-reload connection.
+
+## Testing in a separate Obsidian
+
+A second Obsidian with its own profile and a throwaway vault runs beside the everyday one and never touches it (first used 2026-12-27; it found three bugs the unit tests can't see).
+
+- Profile folder: copy `%APPDATA%/obsidian/obsidian-<version>.asar` into it (so it runs the same version) and write `obsidian.json` with one vault, `"open": true`.
+- Vault: `node scripts/sync-reveal-assets.mjs <vault>/.obsidian/plugins/slidey`, then `OUTDIR=<same folder> node esbuild.config.mjs production`; `community-plugins.json` = `["slidey"]`; copy the everyday theme into `.obsidian/themes/`.
+- Start `Obsidian.exe --user-data-dir=<profile> --remote-debugging-port=9347 --mute-audio` and drive it over DevTools (`app.commands.executeCommandById("slidey:…")`, `Page.captureScreenshot`). Close it with DevTools' `Browser.close`.
+- Press the vault's trust button and don't also enable the plugin by hand: loaded twice, one copy keeps port 3000 and serves old slides.
+- Settings open in a window of their own: a second DevTools page with the URL `about:blank`.
