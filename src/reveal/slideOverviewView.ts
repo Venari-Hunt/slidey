@@ -17,8 +17,8 @@ export const SLIDE_OVERVIEW_VIEW = "slidey-slide-overview";
 /**
  * A sidebar panel with a small picture of every slide in the active deck
  * (0.19.0). Clicking one moves the note's cursor to that slide, so the
- * preview follows; moving the cursor outlines the matching picture. The
- * pictures are the deck in print layout, scaled down (OVERVIEW_SCRIPT).
+ * preview follows; moving the cursor outlines the matching card. The
+ * cards are the deck in print layout, scaled down (OVERVIEW_SCRIPT).
  */
 export class SlideOverviewView extends ItemView {
     private file: TFile | null = null;
@@ -66,6 +66,9 @@ export class SlideOverviewView extends ItemView {
                     this.reloadSoon();
                 }
             }),
+        );
+        this.registerEvent(
+            this.app.workspace.on("css-change", () => this.sendColors()),
         );
         const active = this.app.workspace.getActiveFile();
         if (active) {
@@ -200,6 +203,7 @@ export class SlideOverviewView extends ItemView {
         } else if (data.slidey === "overview-ready") {
             this.clearReadyTimer();
             this.retries = 0;
+            this.sendColors();
             if (this.currentPage >= 0) {
                 this.markPage(this.currentPage);
             }
@@ -249,9 +253,26 @@ export class SlideOverviewView extends ItemView {
 
     private markPage(page: number): void {
         this.currentPage = page;
-        this.iframe?.contentWindow?.postMessage(
-            JSON.stringify({ slidey: "overview-current", page }),
-            "*",
-        );
+        this.tell({ slidey: "overview-current", page });
+    }
+
+    /** The cards are in a page of their own, which can't see the theme. */
+    private sendColors(): void {
+        const style = getComputedStyle(this.contentEl);
+        const of = (name: string) => style.getPropertyValue(name).trim();
+        this.tell({
+            slidey: "overview-colors",
+            hover: of("--background-modifier-hover"),
+            text: of("--text-normal"),
+            muted: of("--text-muted"),
+            // The amber is too pale to see on a light panel.
+            ring: this.contentEl.closest(".theme-light")
+                ? "#a87b10"
+                : "#e0b84c",
+        });
+    }
+
+    private tell(message: object): void {
+        this.iframe?.contentWindow?.postMessage(JSON.stringify(message), "*");
     }
 }
