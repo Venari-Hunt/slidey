@@ -7,7 +7,8 @@ Upstream (Slides Extended) history is frozen in `CHANGELOG-upstream-slides-exten
 
 - **Fixed: exported PDFs and the slide overview could show every slide in the dark amber of section slides** (auto decks whose first slide is a section or title). Each slide now keeps its own background.
 - **Fixed: the slide preview was empty after restarting Obsidian.** It now comes back with the deck it was showing, and the overview shows its slides right away instead of 10 seconds later.
-- **Fixed: the "next" slide in the speaker view was cut off at the sides** when the panel was small.
+- **Fixed: the "next" slide in the speaker view was cut off at the sides** when the panel was small, and didn't dim on the last slide.
+- **Fixed: code slides in auto decks had a grey panel with square corners** instead of the dark rounded one.
 - **Fixed: Slidey didn't recognize the deck "New slide deck" made** as a deck, so the `/` menu, the slide dots and the overview ignored it. The new note now carries `slides: separators`, and the overview also notices when an open note becomes a deck.
 - **Slide overview as cards.** Each slide is now a rounded card with its number and title under the picture. A narrow sidebar shows one column; a wider panel shows as many cards side by side as fit. The current slide has a ring in your accent color, the card under the mouse lights up, and the keyboard works too (Tab to a card, Enter to go to its slide). Colors follow your Obsidian theme, light or dark.
 

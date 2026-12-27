@@ -509,6 +509,7 @@ ${ON_SCREEN} .reveal-viewport:has(.slides section.present[class*="layout-section
 ${ON_SCREEN} .reveal-viewport:has(.slides section.present[class*="layout-code"]){background:#1b1b1f}
 .pdf-page:has(> section[class*="layout-code"]){background:#1b1b1f!important}
 .reveal .slides section[class*="layout-code"] pre{background:#141417;border-radius:.42em;box-shadow:none}
+.reveal .slides section[class*="layout-code"] pre code{background:none}
 .reveal .slides section:is([class*="layout-image-side"],[class*="layout-image-left"],[class*="layout-image-right"]) img{border-radius:.42em}
 ${MODIFIERS_CSS}
 ${LOOKS_CSS}`;
