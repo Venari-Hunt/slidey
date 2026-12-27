@@ -49,4 +49,5 @@ A second Obsidian with its own profile and a throwaway vault runs beside the eve
 - Vault: `node scripts/sync-reveal-assets.mjs <vault>/.obsidian/plugins/slidey`, then `OUTDIR=<same folder> node esbuild.config.mjs production`; `community-plugins.json` = `["slidey"]`; copy the everyday theme into `.obsidian/themes/`.
 - Start `Obsidian.exe --user-data-dir=<profile> --remote-debugging-port=9347 --mute-audio` and drive it over DevTools (`app.commands.executeCommandById("slidey:…")`, `Page.captureScreenshot`). Close it with DevTools' `Browser.close`.
 - Press the vault's trust button and don't also enable the plugin by hand: loaded twice, one copy keeps port 3000 and serves old slides.
+- Covered by other windows, the test Obsidian counts as hidden and draws nothing. Add `--disable-features=CalculateNativeWinOcclusion` unless that is what you test.
 - Settings open in a window of their own: a second DevTools page with the URL `about:blank`.

@@ -4,6 +4,7 @@ import {
     MarkdownView,
     type Menu,
     Notice,
+    type ViewStateResult,
     type WorkspaceLeaf,
 } from "obsidian";
 import type { Options, SlidesExtendedSettings } from "../@types";
@@ -21,6 +22,8 @@ export const REVEAL_PREVIEW_VIEW = "reveal-preview-view";
 
 export class RevealPreviewView extends ItemView {
     url = "about:blank";
+    /** The deck this pane showed when Obsidian was closed. */
+    savedPath = "";
     private home: URL;
     private onCloseListener: () => void;
     private boundOnMessage = (ev: MessageEvent) => this.onMessage(ev);
@@ -391,6 +394,17 @@ ${outFile}`,
 
     getIcon() {
         return "slides";
+    }
+
+    getState(): Record<string, unknown> {
+        return { ...super.getState(), file: this.plugin.getTargetPath() };
+    }
+
+    async setState(state: unknown, result: ViewStateResult): Promise<void> {
+        await super.setState(state, result);
+        const file = (state as { file?: unknown } | null)?.file;
+        this.savedPath = typeof file === "string" ? file : "";
+        this.plugin.restorePreview(this);
     }
 
     setUrl(url: string, rerender = true) {

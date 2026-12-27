@@ -25,6 +25,7 @@ export class SlideOverviewView extends ItemView {
     private starts: number[] = [];
     private currentPage = -1;
     private waitingForSize = false;
+    private waitingForSight = false;
     private readyTimer: number | null = null;
     private retries = 0;
     private iframe: HTMLIFrameElement | null = null;
@@ -78,6 +79,14 @@ export class SlideOverviewView extends ItemView {
                 }
             }),
         );
+        this.registerDomEvent(document, "visibilitychange", () => {
+            if (
+                this.waitingForSight &&
+                document.visibilityState === "visible"
+            ) {
+                void this.reload();
+            }
+        });
         this.registerEvent(
             this.app.workspace.on("css-change", () => this.sendColors()),
         );
@@ -118,6 +127,13 @@ export class SlideOverviewView extends ItemView {
         await this.reload();
     }
 
+    serverStarted(): void {
+        if (this.file) {
+            this.retries = 0;
+            void this.reload();
+        }
+    }
+
     private renderEmpty(): void {
         this.iframe = null;
         this.contentEl.empty();
@@ -154,6 +170,7 @@ export class SlideOverviewView extends ItemView {
         );
         this.contentEl.empty();
         this.iframe = null;
+        this.waitingForSight = false;
         // reveal.js lays out the print pages once, when the deck loads; a
         // deck loaded in a hidden (0-wide) panel never gets them. Wait until
         // the panel has a size (see onResize).
@@ -177,6 +194,12 @@ export class SlideOverviewView extends ItemView {
         this.clearReadyTimer();
         this.readyTimer = window.setTimeout(() => {
             this.readyTimer = null;
+            // Behind other windows or minimized: nothing is drawn, so the deck
+            // can't lay out its pages. That is no failure; see onOpen.
+            if (document.visibilityState === "hidden") {
+                this.waitingForSight = true;
+                return;
+            }
             if (this.retries < 2 && this.contentEl.clientWidth > 0) {
                 this.retries++;
                 void this.reload();
@@ -213,8 +236,10 @@ export class SlideOverviewView extends ItemView {
             void this.jumpTo(data.page);
         } else if (data.slidey === "overview-ready") {
             this.clearReadyTimer();
+            this.waitingForSight = false;
             this.retries = 0;
             this.sendColors();
+            this.iframe.addClass("is-ready");
             if (this.currentPage >= 0) {
                 this.markPage(this.currentPage);
             }

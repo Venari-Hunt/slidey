@@ -4,6 +4,8 @@ import {
     Notice,
     Plugin,
     type TAbstractFile,
+    TFile,
+    type WorkspaceLeaf,
 } from "obsidian";
 import type { SlidesExtendedSettings } from "./@types";
 import { t } from "./domain/strings";
@@ -495,14 +497,37 @@ export class SlidesExtendedPlugin extends Plugin {
         if (this.settings.autoStart) {
             await this.revealServer.start();
         }
+        // A panel restored with the workspace asked for its deck too early.
+        this.getOverviewInstance()?.serverStarted();
 
         const instance = this.getViewInstance();
-        if (instance) {
-            if (instance.url === "about:blank") {
-                await this.showView();
-            }
+        if (instance?.url === "about:blank" && !this.restorePreview(instance)) {
+            await this.showView();
         }
     };
+
+    /**
+     * Shows a preview pane's deck again after Obsidian was restarted. Called
+     * when the server is up, and by a pane in a hidden tab, which Obsidian
+     * builds only when it is first looked at.
+     */
+    restorePreview(view: RevealPreviewView): boolean {
+        const file = this.app.vault.getAbstractFileByPath(view.savedPath);
+        if (!(file instanceof TFile) || !this.revealServer?.running) {
+            return false;
+        }
+        this.target = file;
+        view.savedPath = "";
+        view.setUrl(this.revealServer.getTargetUrl(file).href);
+        (
+            view.leaf as WorkspaceLeaf & { updateHeader?: () => void }
+        ).updateHeader?.();
+        return true;
+    }
+
+    getTargetPath(): string {
+        return this.target?.path ?? "";
+    }
 
     stopServer = async () => {
         if (this.revealServer) {
