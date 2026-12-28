@@ -122,7 +122,9 @@ export async function exportDeckToPdf(
 
     const printUrl = new URL(deckUrl.toString());
     printUrl.hash = "";
-    printUrl.search = "print-pdf";
+    // The flag keeps the template from opening the print dialog, which in a
+    // hidden window stops the page for good when it comes before the layout.
+    printUrl.search = "print-pdf&slidey-pdf";
 
     const win = new remote.BrowserWindow({
         show: false,
@@ -137,6 +139,9 @@ export async function exportDeckToPdf(
                 win.webContents.executeJavaScript(WAIT_FOR_PRINT_LAYOUT),
             ),
         );
+        if (!pages) {
+            throw new Error("The deck has no slides.");
+        }
         const pdf = await withTimeout(
             "Printing the PDF",
             win.webContents.printToPDF({
