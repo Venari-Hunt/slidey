@@ -482,6 +482,7 @@ export class SlidesExtendedPlugin extends Plugin {
 
         const url = this.revealServer.getTargetUrl(this.target);
         await this.openUrl(url);
+        await this.getOverviewInstance()?.showFile(targetDocument);
     }
 
     configureServer = () => {
@@ -522,6 +523,10 @@ export class SlidesExtendedPlugin extends Plugin {
         (
             view.leaf as WorkspaceLeaf & { updateHeader?: () => void }
         ).updateHeader?.();
+        const overview = this.getOverviewInstance();
+        if (overview && !overview.file) {
+            void overview.showFile(file);
+        }
         return true;
     }
 

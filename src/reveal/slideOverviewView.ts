@@ -21,7 +21,7 @@ export const SLIDE_OVERVIEW_VIEW = "slidey-slide-overview";
  * cards are the deck in print layout, scaled down (OVERVIEW_SCRIPT).
  */
 export class SlideOverviewView extends ItemView {
-    private file: TFile | null = null;
+    file: TFile | null = null;
     private starts: number[] = [];
     private currentPage = -1;
     private waitingForSize = false;
@@ -103,14 +103,20 @@ export class SlideOverviewView extends ItemView {
         this.clearReadyTimer();
     }
 
-    /** Shows `file` if it's a slide note; other notes leave the panel as is. */
+    /**
+     * Shows `file` if it's a slide note, or any note the preview is showing;
+     * other notes leave the panel as is.
+     */
     async showFile(file: TFile): Promise<void> {
         if (file.extension !== "md") {
             return;
         }
         const frontmatter =
             this.app.metadataCache.getFileCache(file)?.frontmatter;
-        if (!deckMode(frontmatter)) {
+        if (
+            !deckMode(frontmatter) &&
+            file.path !== this.plugin.getTargetPath()
+        ) {
             if (!this.file) {
                 this.renderEmpty();
             }
