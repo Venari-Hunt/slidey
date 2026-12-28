@@ -76,7 +76,7 @@
         "@progress/jszip-esm": "^1.0.4",
         "chart.js": "^4.6.1",
         "color": "^5.0.3",
-        "fastify": "^5.12.1",
+        "fastify": "^5.12.8",
         "mustache": "^4.2.0",
         "pptxgenjs": "^4.0.1"
     },
