@@ -2,8 +2,10 @@ import { Buffer } from "node:buffer";
 import { existsSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { Platform, requestUrl } from "obsidian";
+import { Notice, Platform, requestUrl } from "obsidian";
 import type { ObsidianUtils } from "../obsidian/obsidianUtils";
+import { exportedText } from "./exportMessages";
+import { openInDefaultApp } from "./pdfExporter";
 
 export class RevealExporter {
     private pluginDirectory: string;
@@ -52,7 +54,9 @@ export class RevealExporter {
             { recursive: true },
         );
 
-        for (const img of imgList) {
+        // One picture that is gone must not cost the whole export.
+        const missing: string[] = [];
+        for (const img of new Set(imgList)) {
             console.debug("export", img);
             if (img.startsWith("http")) {
                 continue;
@@ -72,6 +76,7 @@ export class RevealExporter {
                             Buffer.from(result.arrayBuffer),
                         );
                     } else {
+                        missing.push(img);
                         console.error(
                             "Failed to fetch local file",
                             urlpath,
@@ -81,6 +86,7 @@ export class RevealExporter {
                 } catch (error) {
                     const msg =
                         error instanceof Error ? error.message : String(error);
+                    missing.push(img);
                     console.error("Failed to fetch local file", urlpath, msg);
                 }
                 continue;
@@ -93,6 +99,10 @@ export class RevealExporter {
                 }
             }
             console.debug("img", img, imgPath, sourceDir !== vaultDir);
+            if (!existsSync(imgPath)) {
+                missing.push(img);
+                continue;
+            }
             const imgDest = path.join(folderDir, img);
             await mkdir(path.dirname(imgDest), { recursive: true });
             await cp(imgPath, imgDest);
@@ -121,6 +131,7 @@ export class RevealExporter {
             }
         }
 
-        window.open(`file://${folderDir}`);
+        new Notice(exportedText("HTML", folderDir, { missing }), 8000);
+        openInDefaultApp(folderDir);
     }
 }

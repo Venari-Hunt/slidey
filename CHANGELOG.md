@@ -5,6 +5,10 @@ Upstream (Slides Extended) history is frozen in `CHANGELOG-upstream-slides-exten
 
 ## [Unreleased]
 
+- **Fixed: Export as HTML stopped without a word** when a slide was filled by a `![[picture]]` or a picture was missing, and left the files half written. It now says where the files are, exports without a missing picture and names it, and says so when something goes wrong.
+- **Fixed: Export as PDF could hang for 30 seconds and fail**, mostly the first time after starting Obsidian. A print dialog opened in the hidden window.
+- **Exporting over a PDF or PowerPoint file that is still open elsewhere** now says to close it there, instead of a system error.
+- **Fixed: pictures did not show when "export" was anywhere in their path**, such as `My exports/photo.png`. Only the export folder itself is left out now.
 - **Fixed: exported PDFs and the slide overview could show every slide in the dark amber of section slides** (auto decks whose first slide is a section or title). Each slide now keeps its own background.
 - **Fixed: the slide preview was empty after restarting Obsidian.** It now comes back with the deck it was showing, and the overview shows its slides right away instead of 10 seconds later.
 - **Fixed: the "next" slide in the speaker view was cut off at the sides** when the panel was small, and didn't dim on the last slide.

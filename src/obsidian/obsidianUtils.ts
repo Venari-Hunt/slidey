@@ -203,13 +203,11 @@ export class ObsidianUtils implements MediaCollector {
         }
         filename = filename.replaceAll("%20", " ");
 
-        const expDir = this.settings.exportDirectory.startsWith("/")
-            ? this.settings.exportDirectory.substring(1)
-            : this.settings.exportDirectory;
+        const expDir = `${this.settings.exportDirectory.replace(/^\/+|\/+$/g, "")}/`;
 
         const allFiles = this.app.vault.getFiles();
         const filesNotInExportDir = allFiles.filter(
-            (item) => !item.path.contains(expDir),
+            (item) => !item.path.startsWith(expDir),
         );
         const allHits = filesNotInExportDir.filter((item) =>
             item.path.contains(filename),

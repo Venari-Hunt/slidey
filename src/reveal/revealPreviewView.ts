@@ -4,6 +4,7 @@ import {
     MarkdownView,
     type Menu,
     Notice,
+    requestUrl,
     type ViewStateResult,
     type WorkspaceLeaf,
 } from "obsidian";
@@ -11,6 +12,7 @@ import type { Options, SlidesExtendedSettings } from "../@types";
 import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
 import { YamlParser } from "../yaml/yamlParser";
 import { CLICKER_KEYS } from "./clickerKeys";
+import { exportedText, exportFailedText } from "./exportMessages";
 import {
     exportDeckToPdf,
     exportDeckToPptx,
@@ -256,18 +258,17 @@ export class RevealPreviewView extends ItemView {
         try {
             const pages = await exportDeckToPdf(this.home, outFile);
             working.hide();
-            new Notice(`Saved ${pages} slides as PDF:\n${outFile}`, 8000);
+            new Notice(exportedText("PDF", outFile, { slides: pages }), 8000);
             openInDefaultApp(outFile);
         } catch (error) {
             working.hide();
-            const msg = error instanceof Error ? error.message : String(error);
-            new Notice(`PDF export failed: ${msg}`, 8000);
+            new Notice(exportFailedText("PDF", outFile, error), 8000);
             console.error("Slidey PDF export failed", error);
         }
     }
 
     async exportAsPptx() {
-        const name = this.plugin.getTargetName().replace(/.md$/, "");
+        const name = this.plugin.getTargetName().replace(/\.md$/, "");
         if (!name) {
             return;
         }
@@ -279,24 +280,39 @@ export class RevealPreviewView extends ItemView {
         try {
             const slides = await exportDeckToPptx(this.home, outFile);
             working.hide();
-            new Notice(
-                `Saved ${slides} slides as PowerPoint:
-${outFile}`,
-                8000,
-            );
+            new Notice(exportedText("PowerPoint", outFile, { slides }), 8000);
             openInDefaultApp(outFile);
         } catch (error) {
             working.hide();
-            const msg = error instanceof Error ? error.message : String(error);
-            new Notice(`PowerPoint export failed: ${msg}`, 8000);
+            new Notice(exportFailedText("PowerPoint", outFile, error), 8000);
             console.error("Slidey PowerPoint export failed", error);
         }
     }
 
-    exportAsHtml() {
-        const url = new URL(this.url);
-        url.searchParams.set("export", "true");
-        this.setUrl(url.toString());
+    /** The server writes the files and says where (revealExporter.ts). */
+    async exportAsHtml() {
+        const name = this.plugin.getTargetName().replace(/\.md$/, "");
+        if (!name) {
+            return;
+        }
+        const url = new URL(this.home.toString());
+        url.hash = "";
+        url.search = "export=true";
+        const working = new Notice("Saving slides as HTML…", 0);
+        try {
+            const reply = await requestUrl({
+                url: url.toString(),
+                throw: false,
+            });
+            if (reply.status !== 200) {
+                throw new Error(reply.json?.message ?? `error ${reply.status}`);
+            }
+        } catch (error) {
+            new Notice(exportFailedText("HTML", name, error), 8000);
+            console.error("Slidey HTML export failed", error);
+        } finally {
+            working.hide();
+        }
     }
 
     onMessage(msg: MessageEvent) {
@@ -306,11 +322,6 @@ ${outFile}`,
             // audience window, speaker view), not the preview's deck URL.
             return;
         }
-        if (data.includes("?export")) {
-            this.setUrl(data.split("?")[0]);
-            return;
-        }
-
         this.setUrl(data, false);
 
         const url = new URL(data);
@@ -388,7 +399,7 @@ ${outFile}`,
     }
 
     getDisplayText() {
-        const name = this.plugin.getTargetName();
+        const name = this.plugin.getTargetName().replace(/\.md$/, "");
         return name ? `Preview: ${name}` : "Slide preview";
     }
 
