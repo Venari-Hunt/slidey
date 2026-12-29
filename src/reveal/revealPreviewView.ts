@@ -9,6 +9,9 @@ import {
     type WorkspaceLeaf,
 } from "obsidian";
 import type { Options, SlidesExtendedSettings } from "../@types";
+import type { BugReportForm } from "../bug/bug-report";
+import { attachBugForm } from "../bug/bugForm";
+import { t } from "../domain/strings";
 import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
 import { YamlParser } from "../yaml/yamlParser";
 import { CLICKER_KEYS } from "./clickerKeys";
@@ -39,6 +42,8 @@ export class RevealPreviewView extends ItemView {
     private urlRegex = /#\/(\d*)(?:\/(\d*))?(?:\/(\d*))?/;
     private yaml: YamlParser;
     private plugin: SlidesExtendedPlugin;
+    /** Opened by the bug in this pane's header. */
+    readonly bugForm: BugReportForm;
 
     // Clicker keys (see clickerKeys.ts); arrows move between top-level
     // slides here, as reveal.js does with focus inside the deck.
@@ -79,6 +84,17 @@ export class RevealPreviewView extends ItemView {
                 this.leaf.detach();
             });
         }
+
+        // Added last, so it stands first in the header, away from Close. The
+        // form listens for the click itself.
+        const bug = this.addAction("bug", t("bugOpen"), () => {});
+        this.bugForm = attachBugForm(
+            this.app,
+            bug,
+            plugin.manifest.version,
+            "Slide preview",
+            () => this.getViewContent(),
+        );
 
         window.addEventListener("message", this.boundOnMessage);
 
@@ -262,8 +278,10 @@ export class RevealPreviewView extends ItemView {
             openInDefaultApp(outFile);
         } catch (error) {
             working.hide();
-            new Notice(exportFailedText("PDF", outFile, error), 8000);
-            console.error("Slidey PDF export failed", error);
+            this.plugin.showError(
+                exportFailedText("PDF", outFile, error),
+                error,
+            );
         }
     }
 
@@ -284,8 +302,10 @@ export class RevealPreviewView extends ItemView {
             openInDefaultApp(outFile);
         } catch (error) {
             working.hide();
-            new Notice(exportFailedText("PowerPoint", outFile, error), 8000);
-            console.error("Slidey PowerPoint export failed", error);
+            this.plugin.showError(
+                exportFailedText("PowerPoint", outFile, error),
+                error,
+            );
         }
     }
 
@@ -308,8 +328,7 @@ export class RevealPreviewView extends ItemView {
                 throw new Error(reply.json?.message ?? `error ${reply.status}`);
             }
         } catch (error) {
-            new Notice(exportFailedText("HTML", name, error), 8000);
-            console.error("Slidey HTML export failed", error);
+            this.plugin.showError(exportFailedText("HTML", name, error), error);
         } finally {
             working.hide();
         }
@@ -430,6 +449,7 @@ export class RevealPreviewView extends ItemView {
     }
 
     async onClose() {
+        this.bugForm.destroy();
         window.removeEventListener("message", this.boundOnMessage);
         document.removeEventListener(
             "fullscreenchange",

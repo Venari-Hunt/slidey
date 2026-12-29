@@ -5,6 +5,7 @@ Upstream (Slides Extended) history is frozen in `CHANGELOG-upstream-slides-exten
 
 ## [Unreleased]
 
+- **A bug button in the slide preview's header**: write one line, point at the problem on a picture of the slides, Send. Also the command "Report a problem" and a button in Settings → About, and next to an export that failed, with the error already written. The form lists what goes with it; without a connection it goes later. Nothing about your notes is sent.
 - **Fixed: Export as HTML stopped without a word** when a slide was filled by a `![[picture]]` or a picture was missing, and left the files half written. It now says where the files are, exports without a missing picture and names it, and says so when something goes wrong.
 - **Fixed: Export as PDF could hang for 30 seconds and fail**, mostly the first time after starting Obsidian. A print dialog opened in the hidden window.
 - **Exporting over a PDF or PowerPoint file that is still open elsewhere** now says to close it there, instead of a system error.

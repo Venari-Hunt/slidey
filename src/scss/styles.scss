@@ -486,3 +486,41 @@ body.is-popout-window:has(.slidey-audience) {
     flex-wrap: wrap;
     gap: var(--size-4-1);
 }
+
+// Bug report (bug/bugForm.ts). The form comes from our shared design system and
+// reads its color names; here they take the colors of the user's theme.
+.slidey-bug-host {
+    --font-family: var(--font-interface);
+    --color-raised: var(--background-secondary);
+    --color-surface: var(--background-primary);
+    --color-sunken: var(--background-modifier-form-field);
+    --color-border: var(--background-modifier-border);
+    --color-control-border: var(--background-modifier-border-hover);
+    --color-text: var(--text-normal);
+    --color-text-muted: var(--text-muted);
+    --color-focus: var(--background-modifier-border-focus);
+    --color-accent: var(--interactive-accent);
+    --color-accent-soft: color-mix(in srgb, var(--interactive-accent) 16%, var(--background-secondary));
+    --color-accent-ink: var(--text-normal);
+    --color-selected-edge: var(--interactive-accent);
+    --color-negative: var(--text-error);
+    --color-positive: var(--text-success);
+    --color-info: var(--text-accent);
+    --color-shadow-pop: var(--shadow-l);
+    --btn-fill: var(--interactive-normal);
+    --radius-card: var(--radius-l);
+}
+
+.slidey-bug-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--size-4-2);
+
+    > span:first-child {
+        display: inline-flex;
+    }
+}
+
+.notice .slidey-bug-button {
+    margin-top: var(--size-4-2);
+}
