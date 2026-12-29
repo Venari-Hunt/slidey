@@ -26,7 +26,7 @@ Turn a markdown note into a controllable, preset-styled slide deck — write in 
 
 ## Privacy
 
-Slidey has no analytics and no account. Your notes and settings stay in your vault. Its preview server runs on your computer; other devices can reach it only if you change its address in settings. Slidey goes online only to download its deck engine from this project's GitHub releases, and when a slide loads something you pointed it to, like a web image or a CDN library.
+Slidey has no analytics and no account. Your notes and settings stay in your vault. Its preview server runs on your computer; other devices can reach it only if you change its address in settings. Slidey goes online only to download its deck engine from this project's GitHub releases, to send a problem report when you press Send in the form behind the bug button (your words, a picture of the slides that you can leave out, Slidey's version, your system's name and Slidey's last errors without note names; it goes to the maker's own mailbox), and when a slide loads something you pointed it to, like a web image or a CDN library.
 
 ## Development
 

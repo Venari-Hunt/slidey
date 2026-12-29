@@ -7,6 +7,7 @@ import {
 } from "obsidian";
 import { FileInputSuggest, FolderInputSuggest } from "obsidian-utilities";
 import type { SlidesExtendedSettings } from "./@types";
+import { drawBugButton } from "./bug/bugForm";
 import { tr } from "./domain/settingsStrings";
 import { LocalSetting } from "./obsidian/localSetting";
 import { presetDotColor } from "./obsidian/presetGutter";
@@ -680,7 +681,7 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         const links: [string, string][] = [
             ["User guide", "https://venari-hunt.github.io/slidey-docs/"],
             ["What's new", `${repo}/blob/main/CHANGELOG.md`],
-            ["Report a problem or idea", `${repo}/issues`],
+            ["Issues on GitHub", `${repo}/issues`],
         ];
         for (const [text, href] of links) {
             if (help.descEl.hasChildNodes()) help.descEl.append(" · ");
@@ -689,11 +690,21 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         help.descEl.append(
             tr(". Run the command “New slide deck” for a ready-made example."),
         );
+        help.addButton((button) => {
+            drawBugButton(button.buttonEl);
+            button.onClick(() => {
+                // the form belongs to the main window, behind this one
+                (
+                    this.app as unknown as { setting: { close(): void } }
+                ).setting.close();
+                this.plugin.reportProblem();
+            });
+        });
 
         new LocalSetting(containerEl)
             .setName("Privacy")
             .setDesc(
-                "Slidey collects nothing and sends nothing. Your notes stay in your vault. The only network use is downloading its slide engine from GitHub once per version.",
+                "Slidey collects nothing. Your notes stay in your vault. It goes online to download its slide engine from GitHub once per version, and to send a problem report when you press Send; the form lists everything that goes with it.",
             );
     }
 

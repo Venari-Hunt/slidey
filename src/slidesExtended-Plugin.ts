@@ -8,6 +8,9 @@ import {
     type WorkspaceLeaf,
 } from "obsidian";
 import type { SlidesExtendedSettings } from "./@types";
+import type { BugReportForm } from "./bug/bug-report";
+import { attachBugForm, drawBugButton } from "./bug/bugForm";
+import { errorText, isOurs, noteError, withoutPaths } from "./bug/errorLog";
 import { t } from "./domain/strings";
 import { electron, type WindowRemote } from "./electron";
 import { EmbeddedSlideProcessor } from "./obsidian/embeddedSlideProcessor";
@@ -106,6 +109,21 @@ export class SlidesExtendedPlugin extends Plugin {
             id: "open-preview",
             name: "Show slide preview",
             callback: async () => this.toggleView(),
+        });
+        this.addCommand({
+            id: "report-problem",
+            name: t("bugOpen"),
+            callback: () => this.reportProblem(),
+        });
+        this.registerDomEvent(window, "error", (ev) => {
+            if (isOurs(ev.error)) {
+                noteError(errorText(ev.error));
+            }
+        });
+        this.registerDomEvent(window, "unhandledrejection", (ev) => {
+            if (isOurs(ev.reason)) {
+                noteError(errorText(ev.reason));
+            }
         });
         this.addCommand({
             id: "show-shortcuts",
@@ -569,8 +587,56 @@ export class SlidesExtendedPlugin extends Plugin {
         );
     }
 
+    private looseBugForm?: BugReportForm;
+
+    /** The bug report form: under the preview's own bug, or at the window's top right when no slides are open. */
+    reportProblem(words = ""): void {
+        window.focus();
+        const preview = this.getViewInstance();
+        if (preview?.containerEl.isShown()) {
+            void preview.bugForm.open(words);
+            return;
+        }
+        if (!this.looseBugForm) {
+            const corner = createEl("button");
+            corner.getBoundingClientRect = () =>
+                new DOMRect(window.innerWidth - 168, 34, 0, 0);
+            this.looseBugForm = attachBugForm(
+                this.app,
+                corner,
+                this.manifest.version,
+                "No slides open",
+            );
+        }
+        void this.looseBugForm.open(words);
+    }
+
+    /** A failure message with a button that reports it, the error already written. */
+    showError(text: string, error: unknown): void {
+        console.error(text, error);
+        noteError(`${text}\n${errorText(error)}`);
+        const { code } = (error ?? {}) as { code?: string };
+        if (code === "EBUSY" || code === "EPERM") {
+            // the message already says how to fix it
+            new Notice(text, 8000);
+            return;
+        }
+        new Notice(
+            createFragment((f) => {
+                f.createDiv({ text });
+                const report = f.createEl("button");
+                drawBugButton(report);
+                report.addEventListener("click", () =>
+                    this.reportProblem(`${withoutPaths(text)}\n`),
+                );
+            }),
+            15000,
+        );
+    }
+
     onunload() {
         console.debug("unloading Slidey");
+        this.looseBugForm?.destroy();
         closeLeftoverExportWindows();
         // A full-screen slides window must not outlive the plugin.
         this.endSpeakerPresentation();

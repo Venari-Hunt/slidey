@@ -20,6 +20,7 @@ Obsidian community plugin: a markdown note → a controllable, preset-styled rev
 - `docs/presets.md` — preset pipeline, deck DOM shape, changing starters, swatches.
 - `docs/slash-menu.md` — the `/` slide menu, priority over other `/` menus.
 - `docs/preview-and-present.md` — preview pane, clicker key forwarding, present mode, commands.
+- `docs/bug-report.md` — the bug button and form: ways in, what is sent, the shared copy.
 - `docs/development.md` — build, dev vault, live testing over CDP + its gotchas.
 - `docs/releasing.md` — `release.yml`, runtime `slidey.zip` download.
 - `docs/fork-origin.md` — what was changed from upstream, licensing.

@@ -27,6 +27,7 @@ const TABLE = {
         overviewRetry: "Try again",
         speakerNoNotes: "No notes on this slide. Add them under %% notes %%.",
         speakerNoTimes: "Times appear once the slides are showing.",
+        bugOpen: "Report a problem",
     },
     "pt-BR": {
         shortcutsTitle: "Atalhos do Slidey",
@@ -52,6 +53,7 @@ const TABLE = {
             "Sem anotações neste slide. Adicione-as depois de %% notes %%.",
         speakerNoTimes:
             "Os tempos aparecem quando os slides estiverem em exibição.",
+        bugOpen: "Relatar um problema",
     },
 } as const;
 

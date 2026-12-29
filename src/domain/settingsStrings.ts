@@ -130,12 +130,12 @@ const PT: Record<string, string> = {
     "Help and feedback": "Ajuda e comentários",
     "User guide": "Guia do usuário",
     "What's new": "Novidades",
-    "Report a problem or idea": "Relatar um problema ou ideia",
+    "Issues on GitHub": "Problemas no GitHub",
     ". Run the command “New slide deck” for a ready-made example.":
         ". Rode o comando “New slide deck” para ver um exemplo pronto.",
     Privacy: "Privacidade",
-    "Slidey collects nothing and sends nothing. Your notes stay in your vault. The only network use is downloading its slide engine from GitHub once per version.":
-        "O Slidey não coleta nem envia nada. Suas notas ficam no seu cofre. O único uso de rede é baixar o motor de slides do GitHub uma vez por versão.",
+    "Slidey collects nothing. Your notes stay in your vault. It goes online to download its slide engine from GitHub once per version, and to send a problem report when you press Send; the form lists everything that goes with it.":
+        "O Slidey não coleta nada. Suas notas ficam no seu cofre. Ele usa a internet para baixar o motor de slides do GitHub uma vez por versão, e para enviar um relato de problema quando você aperta Enviar; o formulário lista tudo o que vai junto.",
     "Heading levels": "Níveis de título",
     'For notes with "slides: headings" in their frontmatter: every heading starts a slide, and its level picks the layout, style and preset. One slide can pick others with "%% layout=two-column style=night %%" on the line under its heading; "%% noslide %%" leaves a section out.':
         'Para notas com "slides: headings" nas propriedades: cada título começa um slide, e o nível dele escolhe layout, estilo e predefinição. Um slide pode escolher outros com "%% layout=two-column style=night %%" na linha abaixo do título; "%% noslide %%" deixa uma seção de fora.',
