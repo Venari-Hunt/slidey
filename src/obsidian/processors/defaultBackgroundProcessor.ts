@@ -1,5 +1,6 @@
 import type { Options, Processor } from "../../@types";
 import { CommentParser } from "../../obsidian/comment";
+import { processBySlide } from "../obsidianUtils";
 
 export class DefaultBackgroundProcessor implements Processor {
     private slideCommentRegex = /<!--\s*(?:\.)?slide.*-->/;
@@ -7,42 +8,22 @@ export class DefaultBackgroundProcessor implements Processor {
     private parser = new CommentParser();
 
     process(markdown: string, options: Options) {
-        let output = markdown;
-
-        if (options?.bg) {
-            if (
-                options?.bg === "transparent" ||
-                options?.bg === "rgba(0,0,0,0)"
-            ) {
-                output = `<style>
+        const { bg } = options;
+        if (!bg) {
+            return markdown;
+        }
+        const output = processBySlide(markdown, options, (slide) =>
+            slide ? this.transformSlide(slide, bg) : slide,
+        );
+        if (bg !== "transparent" && bg !== "rgba(0,0,0,0)") {
+            return output;
+        }
+        return `<style>
 body {
 	background-color: rgba(0,0,0,0) !important;
 }
 </style>
 ${output}`;
-            }
-
-            markdown
-                .split(new RegExp(options.separator, "gmi"))
-                .map((slidegroup) => {
-                    return slidegroup
-                        .split(new RegExp(options.verticalSeparator, "gmi"))
-                        .map((slide) => {
-                            if (slide) {
-                                const newSlide = this.transformSlide(
-                                    slide,
-                                    options?.bg,
-                                );
-                                output = output.split(slide).join(newSlide);
-                                return newSlide;
-                            }
-                            return slide;
-                        })
-                        .join(options.verticalSeparator);
-                })
-                .join(options.separator);
-        }
-        return output;
     }
 
     transformSlide(slide: string, bg: string) {

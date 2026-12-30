@@ -3,6 +3,7 @@ import { isAutoDeck } from "../../domain/autoLayout";
 import { deckStyle, LEADING_NUMBER, pickLook } from "../../domain/slideLook";
 import { CommentParser } from "../comment";
 import { restoreFencedCode } from "../fencedCode";
+import { processBySlide } from "../obsidianUtils";
 
 const SLIDE_COMMENT = /<!--\s*(?:\.)?slide.*-->/;
 const LAYOUT_CLASS = /\bslidey-layout-([a-z0-9-]+)/;
@@ -25,20 +26,22 @@ export class LookProcessor implements Processor {
             return markdown;
         }
         const style = deckStyle(options.slideLooks);
-        const slides = [...this.eachSlide(markdown, options)];
         const layoutOf = (slide: string) =>
             LAYOUT_CLASS.exec(SLIDE_COMMENT.exec(slide)?.[0] ?? "")?.[1] ?? "";
-        const sections = slides.filter((s) => layoutOf(s) === "section").length;
+        let sections = 0;
+        processBySlide(markdown, options, (slide) => {
+            sections += layoutOf(slide) === "section" ? 1 : 0;
+            return slide;
+        });
 
-        let output = markdown;
         let prev: { layout: string; look: string } | undefined;
         let section = 0;
-        for (const slide of slides) {
+        return processBySlide(markdown, options, (slide) => {
             const layout = layoutOf(slide);
             const match = SLIDE_COMMENT.exec(slide);
             if (!layout || !match) {
                 prev = undefined;
-                continue;
+                return slide;
             }
             const comment = this.parser.parseLine(match[0]);
             const chosen = comment.getAttribute("slidey-look") ?? undefined;
@@ -55,14 +58,10 @@ export class LookProcessor implements Processor {
             if (layout === "image-full") {
                 // A title card's picture is the slide background too, so it
                 // fills any screen shape, not only the 16:9 slide box.
-                const full = this.fullPicture(slide, comment);
-                if (full !== slide) {
-                    output = output.split(slide).join(full);
-                }
-                continue;
+                return this.fullPicture(slide, comment);
             }
             if (!look) {
-                continue;
+                return slide;
             }
             comment.deleteAttribute("slidey-look");
             comment.addClass(lookClass(layout, look));
@@ -90,16 +89,12 @@ export class LookProcessor implements Processor {
                     comment.addAttribute("data-state", `slidey-${look}`);
                 }
             }
-            let next = body.replace(
+            const next = body.replace(
                 SLIDE_COMMENT,
                 this.parser.commentToString(comment),
             );
-            next = this.addMarkup(next, layout, look, section, sections);
-            if (next !== slide) {
-                output = output.split(slide).join(next);
-            }
-        }
-        return output;
+            return this.addMarkup(next, layout, look, section, sections);
+        });
     }
 
     private fullPicture(
@@ -172,14 +167,6 @@ export class LookProcessor implements Processor {
             : token;
         lines.splice(at, 1, `<span class="slidey-big">${big}</span>`, "", rest);
         return lines.join("\n");
-    }
-
-    private *eachSlide(markdown: string, options: Options): Generator<string> {
-        for (const group of markdown.split(
-            new RegExp(options.separator, "gmi"),
-        )) {
-            yield* group.split(new RegExp(options.verticalSeparator, "gmi"));
-        }
     }
 }
 

@@ -1,11 +1,33 @@
 import { Buffer } from "node:buffer";
 import { existsSync } from "node:fs";
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Notice, Platform, requestUrl } from "obsidian";
 import type { ObsidianUtils } from "../obsidian/obsidianUtils";
 import { exportedText } from "./exportMessages";
 import { openInDefaultApp } from "./pdfExporter";
+
+/**
+ * True when the folder can be replaced: not there, empty, or an export made
+ * before. Anything else is somebody's own folder that has the note's name.
+ */
+export async function isEarlierExport(folder: string): Promise<boolean> {
+    if (!existsSync(folder)) {
+        return true;
+    }
+    const names = await readdir(folder);
+    if (names.length === 0) {
+        return true;
+    }
+    if (
+        !names.includes("index.html") ||
+        names.some((name) => name.toLowerCase().endsWith(".md"))
+    ) {
+        return false;
+    }
+    const page = await readFile(path.join(folder, "index.html"), "utf-8");
+    return /reveal/i.test(page);
+}
 
 export class RevealExporter {
     private pluginDirectory: string;
@@ -25,13 +47,18 @@ export class RevealExporter {
         localAssetPaths: string[] = [],
     ) {
         const ext = path.extname(filePath);
-        const folderName = path.basename(filePath).replaceAll(ext, "");
+        const folderName = path.basename(filePath, ext);
         const folderDir = path.join(this.exportDirectory, folderName);
         const sourceDir = path.dirname(filePath);
         const vaultDir = this.vaultDirectory.replace(/\/$/, "");
 
         console.debug("export", sourceDir, vaultDir, folderDir);
 
+        if (!(await isEarlierExport(folderDir))) {
+            throw new Error(
+                `the folder "${folderDir}" already has other files in it, and an export replaces the whole folder. Choose another export folder in Slidey's settings, or rename that one.`,
+            );
+        }
         await rm(folderDir, { recursive: true, force: true });
         await mkdir(folderDir, { recursive: true });
         await writeFile(path.join(folderDir, "index.html"), html);

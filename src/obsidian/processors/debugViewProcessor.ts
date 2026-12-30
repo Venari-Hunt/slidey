@@ -1,33 +1,16 @@
 import type { Options, Processor } from "../../@types";
+import { processBySlide } from "../obsidianUtils";
 
 export class DebugViewProcessor implements Processor {
     process(markdown: string, options: Options) {
-        let output = markdown;
-
-        if (options.showGrid) {
-            markdown
-                .split(new RegExp(options.separator, "gmi"))
-                .map((slidegroup, _index) => {
-                    return slidegroup
-                        .split(new RegExp(options.verticalSeparator, "gmi"))
-                        .map((slide, _index) => {
-                            const [md, notes] = this.extractNotes(
-                                slide,
-                                options,
-                            );
-
-                            let newSlide = this.addDebugCode(md);
-                            if (notes.length > 0) {
-                                newSlide += `\n\n${notes}`;
-                            }
-                            output = output.replace(slide, () => newSlide);
-                            return newSlide;
-                        })
-                        .join(options.verticalSeparator);
-                })
-                .join(options.separator);
+        if (!options.showGrid) {
+            return markdown;
         }
-        return output;
+        return processBySlide(markdown, options, (slide) => {
+            const [md, notes] = this.extractNotes(slide, options);
+            const newSlide = this.addDebugCode(md);
+            return notes.length > 0 ? `${newSlide}\n\n${notes}` : newSlide;
+        });
     }
 
     addDebugCode(markdown: string) {

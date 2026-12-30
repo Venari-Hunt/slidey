@@ -13,7 +13,10 @@ import type {
     Options,
     SlidesExtendedSettings,
 } from "../@types";
-import { DISABLED_IMAGE_COLLECTOR } from "../slidesExtended-constants";
+import {
+    DEFAULT_SETTINGS,
+    DISABLED_IMAGE_COLLECTOR,
+} from "../slidesExtended-constants";
 import { MarkdownProcessor } from "./markdownProcessor";
 
 let instance: MediaCollector = DISABLED_IMAGE_COLLECTOR;
@@ -25,22 +28,36 @@ function setMediaCollector(newInstance: MediaCollector) {
     instance = newInstance;
 }
 
+/**
+ * Runs `processOneSlide` on each slide and puts the results back where they
+ * were, separators untouched. By position, never by searching the deck for the
+ * slide's text: that text can also stand inside another slide.
+ */
 export function processBySlide(
     markdown: string,
     options: Options,
     processOneSlide: (slide: string) => string,
 ): string {
-    return markdown
-        .split(new RegExp(options.separator, "gmi"))
-        .map((slidegroup) => {
-            return slidegroup
-                .split(new RegExp(options.verticalSeparator, "gmi"))
-                .map((slide) => {
-                    return processOneSlide(slide);
-                })
-                .join(options.verticalSeparator);
-        })
-        .join(options.separator);
+    return mapParts(markdown, options.separator, (group) =>
+        mapParts(group, options.verticalSeparator, processOneSlide),
+    );
+}
+
+function mapParts(
+    text: string,
+    separator: string,
+    processPart: (part: string) => string,
+): string {
+    let result = "";
+    let from = 0;
+    for (const match of text.matchAll(new RegExp(separator, "gmi"))) {
+        if (!match[0]) {
+            continue;
+        }
+        result += processPart(text.substring(from, match.index)) + match[0];
+        from = match.index + match[0].length;
+    }
+    return result + processPart(text.substring(from));
 }
 
 export function skipMathCodeBlocks(
@@ -98,7 +115,8 @@ export class ObsidianUtils implements MediaCollector {
     private images = new Set<string>();
     private isCollecting = false;
 
-    private yamlRegex = /^(---\n[\s\S]*?\n---\n)/;
+    private yamlRegex =
+        /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
 
     constructor(app: App, settings: SlidesExtendedSettings) {
         this.app = app;
@@ -115,10 +133,7 @@ export class ObsidianUtils implements MediaCollector {
             "plugins/slidey/",
         );
         this.distDir = path.join(this.pluginDir, "dist/");
-        this.exportDir = path.join(
-            this.vaultDir,
-            this.settings.exportDirectory,
-        );
+        this.exportDir = path.join(this.vaultDir, this.exportFolder);
 
         this.cssSearchPath = [
             path.join(this.pluginDir), // relative to plugin dir
@@ -172,6 +187,15 @@ export class ObsidianUtils implements MediaCollector {
         return this.distDir;
     }
 
+    /** The export folder in the vault, without slashes around it. */
+    private get exportFolder(): string {
+        // An emptied setting is the default folder, not the vault itself.
+        const folder =
+            this.settings.exportDirectory?.trim() ||
+            DEFAULT_SETTINGS.exportDirectory;
+        return folder.split("/").filter(Boolean).join("/");
+    }
+
     get exportDirectory(): string {
         return this.exportDir;
     }
@@ -203,53 +227,53 @@ export class ObsidianUtils implements MediaCollector {
         }
         filename = filename.replaceAll("%20", " ");
 
-        const expDir = `${this.settings.exportDirectory.replace(/^\/+|\/+$/g, "")}/`;
-
-        const allFiles = this.app.vault.getFiles();
-        const filesNotInExportDir = allFiles.filter(
-            (item) => !item.path.startsWith(expDir),
-        );
-        const allHits = filesNotInExportDir.filter((item) =>
-            item.path.contains(filename),
-        );
-
-        let file: TFile | null = null;
-
-        if (allHits.length === 1) {
-            // Only one match
-            file = allHits.first() ?? null;
+        filename = filename.replace(/^(?:\.?\/)+/, "");
+        if (!filename) {
+            return null;
         }
 
-        if (!file && filename.toLowerCase().endsWith(".excalidraw")) {
-            // Workaround for Excalidraw images
-            let hit = filesNotInExportDir.filter((x) =>
-                x.path.contains(`${filename}.svg`),
-            );
-            if (hit) {
-                file = hit.first() ?? null;
-            } else {
-                hit = filesNotInExportDir.filter((x) =>
-                    x.path.contains(`${filename}.png`),
-                );
-                if (hit) {
-                    file = hit.first() ?? null;
-                }
+        const expDir = `${this.exportFolder}/`;
+        const files = this.app.vault
+            .getFiles()
+            .filter((item) => !item.path.startsWith(expDir));
+        const named = (name: string, whole: boolean) => {
+            const end = `/${name}`.toLowerCase();
+            const hits = files.filter((item) => {
+                const full = `/${item.path}`.toLowerCase();
+                return whole ? full.endsWith(end) : full.includes(end);
+            });
+            return this.closest(name, hits);
+        };
+
+        // The file itself first: `a.png` must never give `ba.png`.
+        const exact = named(filename, true);
+        if (exact) {
+            return exact;
+        }
+        if (filename.toLowerCase().endsWith(".excalidraw")) {
+            // A drawing is shown by the picture Excalidraw saves next to it.
+            const picture =
+                named(`${filename}.svg`, true) ??
+                named(`${filename}.png`, true);
+            if (picture) {
+                return picture;
             }
         }
+        // Then a name written without its extension.
+        return named(filename, false);
+    }
 
-        if (!file && allHits.length > 1) {
-            // Find file most similar to search term
-            let score = 0;
-            for (const hit of allHits) {
-                const currentScore = this.similarity(filename, hit.path);
-                if (currentScore > score) {
-                    score = currentScore;
-                    file = hit;
-                }
+    private closest(name: string, hits: TFile[]): TFile | null {
+        let best: TFile | null = null;
+        let score = -1;
+        for (const hit of hits) {
+            const current = this.similarity(name, hit.path);
+            if (current > score) {
+                score = current;
+                best = hit;
             }
         }
-
-        return file;
+        return best;
     }
 
     getAbsolutePath(relativePath: string): string | null {
@@ -357,7 +381,7 @@ export class ObsidianUtils implements MediaCollector {
                     const fileUrl = match[2];
                     const content = await this.readRemoteFile(fileUrl);
                     if (content) {
-                        lines[index] = line.replace(fullMatch, content);
+                        lines[index] = line.replace(fullMatch, () => content);
                     }
                 }
             }
@@ -380,7 +404,7 @@ export class ObsidianUtils implements MediaCollector {
                 const content = Buffer.from(result.arrayBuffer).toString();
                 const match = this.yamlRegex.exec(content);
                 if (match) {
-                    return match[1];
+                    return content.slice(match[0].length);
                 }
                 return content;
             }
@@ -416,12 +440,8 @@ export class ObsidianUtils implements MediaCollector {
                     if (endColumn > -1) {
                         endLine = line.substring(0, endColumn);
                     }
-                    if (endLine.includes("^")) {
-                        endLine = endLine.substring(
-                            0,
-                            endLine.lastIndexOf("^"),
-                        );
-                    }
+                    // The block's id (`^id`), not a `^` inside the text.
+                    endLine = endLine.replace(/(^|\s)\^[\w-]+\s*$/, "$1");
                     result += `${endLine}\n`;
                 } else {
                     result += `${line}\n`;

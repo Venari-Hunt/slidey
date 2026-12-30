@@ -115,7 +115,7 @@
     const host = document.createElement('div'), root = host.attachShadow({ mode: 'open' }), sheet_ = new CSSStyleSheet();
     sheet_.replaceSync(CSS_); root.adoptedStyleSheets = [sheet_]; root.append(el); document.body.append(host);
 
-    let shot = '', mark = null, facts = {}, busy = false, opening = 0;
+    let shot = '', mark = null, facts = {}, busy = false, opening = 0, from = null;
     const setPic = (on) => { el.classList.toggle('no-pic', !on); drop.setAttribute('aria-pressed', !on); drop.querySelector('span').textContent = on ? t.leave : t.back; drop.querySelector('i').innerHTML = icon(on ? 'eye-off' : 'eye'); };
     const place_ = () => { // under the button, inside the window
       if (sheet) { // above the on-screen keyboard: a browser draws it over the page without telling the layout
@@ -132,6 +132,7 @@
     async function open(start = '') {
       const turn = ++opening;
       if (!el.hidden) { if (start) words.value = start; return words.focus(); }
+      from = document.activeElement; // an error's own Report button, maybe inside a dialog
       // before the form covers the thing being reported
       const raw = capture ? await timed(capture, 1500) : null;
       const picture = raw ? await shrink(raw) : null;
@@ -153,7 +154,7 @@
       if (el.hidden) return;
       if (!done.hidden) words.value = ''; // words not sent yet stay for the next time
       const had = document.activeElement === host;
-      el.hidden = true; if (onKey === key) onKey = null; button.setAttribute('aria-expanded', 'false'); if (had) button.focus({ preventScroll: true });
+      el.hidden = true; if (onKey === key) onKey = null; button.setAttribute('aria-expanded', 'false'); if (had) (from?.isConnected && from !== document.body ? from : button).focus({ preventScroll: true });
     }
     async function submit() {
       if (busy) return;

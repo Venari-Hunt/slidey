@@ -1,6 +1,9 @@
 import type { Options, Processor } from "../../@types";
 import { CommentParser } from "../../obsidian/comment";
-import type { ObsidianUtils } from "../../obsidian/obsidianUtils";
+import {
+    type ObsidianUtils,
+    processBySlide,
+} from "../../obsidian/obsidianUtils";
 import { FootnoteProcessor } from "./footNoteProcessor";
 import { MultipleFileProcessor } from "./multipleFileProcessor";
 
@@ -28,104 +31,59 @@ export class TemplateProcessor implements Processor {
     }
 
     process(markdown: string, options: Options) {
-        let input = markdown;
+        const input =
+            options.defaultTemplate == null
+                ? markdown
+                : processBySlide(markdown, options, (slide) =>
+                      this.addDefaultTemplate(slide, options),
+                  );
 
-        if (options.defaultTemplate != null) {
-            markdown
-                .split(new RegExp(options.separator, "gmi"))
-                .map((slidegroup) => {
-                    return slidegroup
-                        .split(new RegExp(options.verticalSeparator, "gmi"))
-                        .map((slide) => {
-                            if (this.slideCommentRegex.test(slide)) {
-                                const [slideAnnotation] =
-                                    this.slideCommentRegex.exec(slide);
-                                const comment =
-                                    this.parser.parseLine(slideAnnotation);
-                                if (!comment.hasAttribute("template")) {
-                                    comment.addAttribute(
-                                        "template",
-                                        options.defaultTemplate,
-                                        false,
-                                    );
-                                }
-                                input = input
-                                    .split(slide)
-                                    .join(
-                                        slide
-                                            .split(slideAnnotation)
-                                            .join(
-                                                this.parser.commentToString(
-                                                    comment,
-                                                ),
-                                            ),
-                                    );
-                            } else {
-                                input = input
-                                    .split(slide)
-                                    .join(
-                                        `<!-- slide template="${options.defaultTemplate}" -->\n${slide}`,
-                                    );
-                            }
-                            return slide;
-                        })
-                        .join(options.verticalSeparator);
-                })
-                .join(options.separator);
+        return processBySlide(input, options, (slide) => {
+            if (!this.templateCommentRegex.test(slide)) {
+                return slide;
+            }
+            try {
+                return this.fillTemplate(slide, options);
+            } catch (error) {
+                console.error(`Cannot process template: ${error}`);
+                return slide;
+            }
+        });
+    }
+
+    private addDefaultTemplate(slide: string, options: Options): string {
+        const annotation = this.slideCommentRegex.exec(slide)?.[0];
+        if (!annotation) {
+            return `<!-- slide template="${options.defaultTemplate}" -->\n${slide}`;
         }
+        const comment = this.parser.parseLine(annotation);
+        if (!comment.hasAttribute("template")) {
+            comment.addAttribute("template", options.defaultTemplate, false);
+        }
+        return slide
+            .split(annotation)
+            .join(this.parser.commentToString(comment));
+    }
 
-        let output = input;
+    private fillTemplate(slide: string, options: Options): string {
+        const [main, notes] = this.extractNotes(slide, options);
 
-        input
-            .split(new RegExp(options.separator, "gmi"))
-            .map((slidegroup) => {
-                return slidegroup
-                    .split(new RegExp(options.verticalSeparator, "gmi"))
-                    .map((slide) => {
-                        if (this.templateCommentRegex.test(slide)) {
-                            try {
-                                const [main, notes] = this.extractNotes(
-                                    slide,
-                                    options,
-                                );
+        let md = main;
+        let circuitCounter = 0;
+        while (this.templateCommentRegex.test(md)) {
+            circuitCounter++;
+            md = this.transformSlide(md);
 
-                                let md = main;
-                                let circuitCounter = 0;
-                                while (this.templateCommentRegex.test(md)) {
-                                    circuitCounter++;
-                                    md = this.transformSlide(md);
-
-                                    if (circuitCounter > 9) {
-                                        console.warn(
-                                            "WARNING: Circuit in template hierarchy detected!",
-                                        );
-                                        break;
-                                    }
-                                }
-                                md = md.replaceAll(
-                                    this.emptySlideCommentRegex,
-                                    "",
-                                );
-                                md = md.trim();
-                                md = this.computeVariables(md, options);
-                                if (notes.length > 0) {
-                                    md += `\n\n${notes}`;
-                                }
-                                output = output.split(slide).join(md);
-                                return md;
-                            } catch (error) {
-                                console.error(
-                                    `Cannot process template: ${error}`,
-                                );
-                                return slide;
-                            }
-                        }
-                        return slide;
-                    })
-                    .join(options.verticalSeparator);
-            })
-            .join(options.separator);
-        return output;
+            if (circuitCounter > 9) {
+                console.warn(
+                    "WARNING: Circuit in template hierarchy detected!",
+                );
+                break;
+            }
+        }
+        md = md.replaceAll(this.emptySlideCommentRegex, "").trim();
+        md = this.computeVariables(md, options);
+        return notes.length > 0 ? `${md}\n\n${notes}` : md;
     }
 
     extractNotes(input: string, options: Options): [string, string] {
@@ -203,28 +161,12 @@ export class TemplateProcessor implements Processor {
         }
         result = this.footnoteProcessor.transformFootNotes(result);
 
-        while (true) {
-            const m = this.variableRegex.exec(result);
-            if (m == null) {
-                break;
-            }
-            const key = m[1].trim();
-            if (options[key] != null) {
-                result = result.replaceAll(m[0], options[key] as string);
-            }
-        }
+        result = result.replace(this.variableRegex, (match, name: string) => {
+            const value = options[name.trim()];
+            return value == null ? match : `${value as string}`;
+        });
 
-        //Remove optional template variables
-        while (true) {
-            const m = this.optionalRegex.exec(result);
-            if (m == null) {
-                break;
-            }
-            if (m.index === this.optionalRegex.lastIndex) {
-                this.optionalRegex.lastIndex++;
-            }
-            result = result.replaceAll(m[0], "");
-        }
-        return result;
+        // Remove optional template variables
+        return result.replace(this.optionalRegex, "");
     }
 }

@@ -65,14 +65,21 @@ export class RevealRenderer {
         }
 
         const content = (await readFile(filePath.toString())).toString().trim();
-        let { html, localAssetPaths } = await this.render(
-            content,
-            renderForPrint,
-            renderForEmbed,
-        );
+        let html: string;
+        let localAssetPaths: string[];
+        try {
+            ({ html, localAssetPaths } = await this.render(
+                content,
+                renderForPrint,
+                renderForEmbed,
+            ));
+        } finally {
+            if (renderForExport) {
+                this.utils.disableImageCollection();
+            }
+        }
 
         if (renderForExport) {
-            this.utils.disableImageCollection();
             await this.exporter.export(
                 filePath,
                 html,
@@ -328,6 +335,7 @@ export class RevealRenderer {
         } else {
             input = assets;
         }
+        input = input.map((asset) => asset.trim()).filter(Boolean);
 
         return input.map((asset) => {
             if (this.isValidUrl(asset)) {

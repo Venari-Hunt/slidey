@@ -6,14 +6,9 @@ export class FormatProcessor implements Processor {
     private commentRegex = /%%([^%]*)%%/gm;
 
     process(markdown: string, options: Options) {
-        let output = markdown;
-        processBySlide(markdown, options, (slide) => {
-            let newSlide = slide;
-            newSlide = skipMathCodeBlocks(slide, (md) => this.formatText(md));
-            output = output.replace(slide, () => newSlide);
-            return newSlide;
-        });
-        return output;
+        return processBySlide(markdown, options, (slide) =>
+            skipMathCodeBlocks(slide, (md) => this.formatText(md)),
+        );
     }
 
     private formatText(markdown: string): string {

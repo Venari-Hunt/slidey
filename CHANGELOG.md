@@ -5,6 +5,15 @@ Upstream (Slides Extended) history is frozen in `CHANGELOG-upstream-slides-exten
 
 ## [Unreleased]
 
+- **Fixed: exporting as HTML could delete a folder of your vault.** With the export folder set to the vault itself (empty or `/`), the export replaced any folder that had the note's name. It now stops and says so when that folder holds anything but an earlier export, and an empty setting means the default folder, `/export`.
+- **Fixed: a slide's text found inside another slide mixed the two up.** A short slide ("Agenda") could put its layout, style or background on a longer one that starts the same ("Agenda for today"), two equal slides could get everything twice, and an empty slide could scatter the default template through the deck. Every step now works slide by slide.
+- **Fixed: footnotes.** Text after a second mention on one line vanished, a note mentioned twice shifted the numbers after it, the spaces around the number were lost, and `$$` math on the same slide broke.
+- **Fixed: two notes that embed each other stopped the whole deck.** The inner copy is now left out. `![[note#Heading#Subheading]]` works too.
+- **Fixed: a chart you were still typing took the whole deck down.** Its slide shows the text until it can be read. A chart's `height` no longer changes the size of the others, and charts with more than seven series keep their colors.
+- **Fixed: `---` inside a code block** counted as a slide in the editor marks and when the preview follows the cursor, and lists in such a block could turn into step-by-step bullets.
+- **Fixed: files.** `a.png` could show `ba.png`; `IMG_1.JPG` and `CLIP.MP4` in capitals were not seen as pictures and videos; AVIF pictures work; a drawing saved as PNG shows; notes written on Windows no longer show their properties when embedded; a `^` in an embedded paragraph no longer cuts it.
+- **Fixed: preview.** A note with `%` in its name opens, pictures of slides embedded in notes load before any deck was opened, exporting from the preview always exports the deck it shows, and links to notes with `&` or `#` in the name open the right note.
+- **Fixed: HTML in slides.** `<br/>` is one line break instead of two, `<https://…>` addresses stay whole, and grids accept single quotes.
 - **A bug button in the slide preview's header**: write one line, point at the problem on a picture of the slides, Send. Also the command "Report a problem" and a button in Settings → About, and next to an export that failed, with the error already written. The form lists what goes with it; without a connection it goes later. Nothing about your notes is sent.
 - **Fixed: Export as HTML stopped without a word** when a slide was filled by a `![[picture]]` or a picture was missing, and left the files half written. It now says where the files are, exports without a missing picture and names it, and says so when something goes wrong.
 - **Fixed: Export as PDF could hang for 30 seconds and fail**, mostly the first time after starting Obsidian. A print dialog opened in the hidden window.

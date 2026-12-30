@@ -4,6 +4,8 @@ import type { ObsidianUtils } from "../obsidianUtils";
 
 export class MultipleFileProcessor implements Processor {
     private utils: ObsidianUtils;
+    /** Notes being filled in right now: one of them inside itself would never end. */
+    private open: string[] = [];
 
     private regex = /!\[\[(.*?)(\|[^\]]*?)?\]\]/g;
     private markdownRegex = /!\[.*?\]\((.*?\.md)\)/g;
@@ -72,7 +74,7 @@ export class MultipleFileProcessor implements Processor {
             if (link.includes("#")) {
                 const split = link.split("#");
                 link = split[0];
-                header = split[1];
+                header = split.slice(1).join("#");
             }
 
             if (
@@ -90,15 +92,26 @@ export class MultipleFileProcessor implements Processor {
                 return matched;
             }
 
+            const key = `${fileName}#${header ?? ""}`;
+            if (this.open.includes(key)) {
+                // Not `matched`: the deck is run through here until nothing
+                // changes, and the next run would open it again.
+                return "";
+            }
+
             const content = this.utils.parseFile(fileName, header);
             if (!content) {
                 return matched;
             }
 
-            const result = `\n<!-- begin::[${fileName}] -->
+            this.open.push(key);
+            try {
+                return `\n<!-- begin::[${fileName}] -->
 ${this.process(content + comment).trim()}
 <!-- end::[${fileName}] -->\n`;
-            return result;
+            } finally {
+                this.open.pop();
+            }
         });
     }
 

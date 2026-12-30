@@ -76,8 +76,10 @@ export function isIcon(path: string) {
     return FONTAWESOME_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
 
-export function isImage(path: string) {
+export function isImage(name: string) {
+    const path = name.toLowerCase();
     return (
+        path.endsWith("avif") ||
         path.endsWith("bmp") ||
         path.endsWith("gif") ||
         path.endsWith("jpeg") ||
@@ -88,7 +90,8 @@ export function isImage(path: string) {
     );
 }
 
-export function isVideo(path: string) {
+export function isVideo(name: string) {
+    const path = name.toLowerCase();
     return (
         path.endsWith("avi") ||
         path.endsWith("mp4") ||
@@ -99,7 +102,8 @@ export function isVideo(path: string) {
     );
 }
 
-export function isAudio(path: string) {
+export function isAudio(name: string) {
+    const path = name.toLowerCase();
     return (
         path.endsWith("mp3") ||
         path.endsWith("ogg") ||
@@ -112,7 +116,9 @@ export function isAudio(path: string) {
 }
 
 export function mimeTypeFor(fileName: string) {
-    switch (basename(fileName).split(".").pop()) {
+    switch (basename(fileName).split(".").pop()?.toLowerCase()) {
+        case "avif":
+            return "image/avif";
         case "avi":
             return "video/x-msvideo";
         case "bmp":

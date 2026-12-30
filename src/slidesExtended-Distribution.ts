@@ -64,6 +64,14 @@ export class SlidesExtendedDistribution {
         const version = this.plugin.manifest.version;
         const downloadUrl = `https://github.com/Venari-Hunt/slidey/releases/download/${version}/slidey.zip`;
 
+        // Before touching the files that work: offline, they must stay.
+        const response = await requestUrl(downloadUrl);
+        if (response.status !== 200) {
+            throw new Error(
+                `Failed to download ${downloadUrl}: HTTP ${response.status}`,
+            );
+        }
+
         // Backup existing dist directory before attempting update
         // Use dist-backup instead of dist/.backup to avoid issues with trailing slashes
         const backupDir = path.join(this.pluginDirectory, "dist-backup");
@@ -82,13 +90,6 @@ export class SlidesExtendedDistribution {
         }
 
         try {
-            const response = await requestUrl(downloadUrl);
-            if (response.status !== 200) {
-                throw new Error(
-                    `Failed to download ${downloadUrl}: HTTP ${response.status}`,
-                );
-            }
-
             const pluginDirectory = this.pluginDirectory;
             await this.extractZip(response.arrayBuffer, (filename, content) => {
                 const dest = path.join(pluginDirectory, filename);

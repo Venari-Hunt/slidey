@@ -57,9 +57,17 @@ export class ChartProcessor implements Processor {
             (type) => type === "chart",
             (block) => {
                 const chartMarkup = extractFenceContent(block.fenceText);
-                return (
-                    this.transformChart(chartMarkup, options) ?? block.fenceText
-                );
+                try {
+                    return (
+                        this.transformChart(chartMarkup, options) ??
+                        block.fenceText
+                    );
+                } catch (error) {
+                    // A chart being typed: its own slide shows the text, and
+                    // the rest of the deck stays up.
+                    console.warn("Slidey: cannot read this chart", error);
+                    return block.fenceText;
+                }
             },
         );
     }
@@ -113,7 +121,7 @@ export class ChartProcessor implements Processor {
                     chart.data.datasets.push({
                         data: JSON.parse(data) as number[],
                         label: title,
-                        backgroundColor: colorMap[i],
+                        backgroundColor: colorMap[i % colorMap.length],
                     });
                     i++;
                 }
@@ -193,12 +201,12 @@ export class ChartProcessor implements Processor {
                     chart.options.scales.x[key] = JSON.parse(value) as unknown;
                     chart.options.scales.y[key] = JSON.parse(value) as unknown;
                 }
-                if (this.heightRegex.test(chartMarkup)) {
-                    const [, , value] = this.heightRegex.exec(chartMarkup);
-                    options.height = +value;
-                }
+                // Only this chart's: `options.height` is the whole deck's.
+                const [, , ownHeight] =
+                    this.heightRegex.exec(chartMarkup) ?? [];
+                const height = Number(ownHeight) || options.height;
 
-                return `<canvas style="max-height:${options.height}px" data-chart="${type}" >\n<!--\n${JSON.stringify(chart)}-->\n</canvas>`;
+                return `<canvas style="max-height:${height}px" data-chart="${type}" >\n<!--\n${JSON.stringify(chart)}-->\n</canvas>`;
             }
         }
         return null;
@@ -206,7 +214,8 @@ export class ChartProcessor implements Processor {
 }
 function parseLabels(labels: string): string[] {
     return labels
-        .substring(1, labels.length - 1)
+        .trim()
+        .replace(/^\[|\]$/g, "")
         .split(",")
         .map((label) => {
             let value = label.trim();
