@@ -1,5 +1,6 @@
 import type { Options, Processor } from "../../@types";
 import { Properties } from "../../obsidian/transformers";
+import { processBySlide } from "../obsidianUtils";
 
 export class GridProcessor implements Processor {
     private gridBlockRegex = /<\s*grid(?:(?!(<grid|<\/grid>)).)*<\/grid>/gs;
@@ -8,33 +9,16 @@ export class GridProcessor implements Processor {
         /([^=]*)\s*=\s*"([^"]*)"\s*|([^=]*)\s*=\s*'([^']*)'\s*/g;
 
     process(markdown: string, options: Options) {
-        let output = markdown;
-
-        markdown
-            .split(new RegExp(options.separator, "gmi"))
-            .map((slidegroup) => {
-                return slidegroup
-                    .split(new RegExp(options.verticalSeparator, "gmi"))
-                    .map((slide) => {
-                        if (this.gridBlockRegex.test(slide)) {
-                            let before = this.transformSlide(slide);
-                            let after: string;
-                            while (after !== before) {
-                                if (after) {
-                                    before = after;
-                                }
-                                after = this.transformSlide(before);
-                            }
-                            output = output.split(slide).join(after);
-                            return after;
-                        }
-                        return slide;
-                    })
-                    .join(options.verticalSeparator);
-            })
-            .join(options.separator);
-
-        return output;
+        return processBySlide(markdown, options, (slide) => {
+            // Inside out: each pass turns the innermost grids into divs.
+            let before: string;
+            let after = slide;
+            do {
+                before = after;
+                after = this.transformSlide(before);
+            } while (after !== before);
+            return after;
+        });
     }
 
     transformSlide(slide: string) {
@@ -81,8 +65,8 @@ export class GridProcessor implements Processor {
             if (m.index === this.gridPropertiesRegex.lastIndex) {
                 this.gridPropertiesRegex.lastIndex++;
             }
-            const [, key, value] = m;
-            result.set(key, value);
+            // Double quotes fill groups 1 and 2, single quotes 3 and 4.
+            result.set(m[1] ?? m[3], m[2] ?? m[4]);
         }
 
         return result;

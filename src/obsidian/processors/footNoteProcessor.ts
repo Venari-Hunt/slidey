@@ -1,89 +1,70 @@
 import type { Options, Processor } from "../../@types";
+import { processBySlide } from "../obsidianUtils";
 
 export class FootnoteProcessor implements Processor {
-    private regex = /\[\^([^\]]*)]/im;
+    private definition = /^\s*\[\^([^\]]+)\]:\s+(.*)$/;
+    /** A mention, or inline code or math (first group), which is left alone. */
+    private mention = /(`[^`\n]+`)|\[\^([^\]]+)\]/g;
 
     process(markdown: string, options: Options) {
-        let output = markdown;
-
-        markdown
-            .split(new RegExp(options.separator, "gmi"))
-            .map((slidegroup, _index) => {
-                return slidegroup
-                    .split(new RegExp(options.verticalSeparator, "gmi"))
-                    .map((slide, _index) => {
-                        if (this.regex.test(slide)) {
-                            const newSlide = this.transformFootNotes(slide);
-                            output = output.replace(slide, newSlide);
-                            return newSlide;
-                        }
-                        return slide;
-                    })
-                    .join(options.verticalSeparator);
-            })
-            .join(options.separator);
-        return output;
+        return processBySlide(markdown, options, (slide) =>
+            this.transformFootNotes(slide),
+        );
     }
 
     transformFootNotes(markdown: string) {
-        if (!this.regex.test(markdown)) {
-            return markdown;
-        }
-
-        let input = markdown;
-        let noteIdx = 1;
-
-        const footNotes = new Map();
-
-        while (true) {
-            const reResult = this.regex.exec(input);
-            if (!reResult) {
-                break;
+        const footNotes = new Map<string, string>();
+        const numbers = new Map<string, number>();
+        const numberOf = (key: string) => {
+            if (!numbers.has(key)) {
+                numbers.set(key, numbers.size + 1);
             }
-            input = input
-                .split("\n")
-                .map((line) => {
-                    if (line.includes(reResult[0])) {
-                        if (line.includes(`${reResult[0]}: `)) {
-                            if (!footNotes.has(reResult[1])) {
-                                footNotes.set(
-                                    reResult[1],
-                                    line.split(`${reResult[0]}: `)[1],
-                                );
-                            }
-                            return "";
-                        }
-                        const split = line.split(reResult[0]);
+            return numbers.get(key);
+        };
 
-                        let result = split[0].trim();
-                        result += `<sup id="fnref:${reResult[1]}" role="doc-noteref">${noteIdx}</sup>`;
-                        result += split[1].trim();
+        const input = markdown
+            .split("\n")
+            .map((line) => {
+                const definition = this.definition.exec(line);
+                if (!definition) {
+                    return line.replace(
+                        this.mention,
+                        (match, code: string | undefined, key: string) =>
+                            code
+                                ? match
+                                : `<sup id="fnref:${key}" role="doc-noteref">${numberOf(key)}</sup>`,
+                    );
+                }
+                if (!footNotes.has(definition[1])) {
+                    footNotes.set(definition[1], definition[2]);
+                }
+                return "";
+            })
+            .join("\n");
 
-                        noteIdx = noteIdx + 1;
-
-                        return result;
-                    }
-                    return line;
-                })
-                .join("\n");
-        }
-
-        let footNotesBlock = "";
-        footNotesBlock += '<div class="footnotes" role="doc-endnotes">\n';
-        footNotesBlock += "<ol>\n";
-
-        footNotes.forEach((value, key) => {
-            footNotesBlock += `<li id="fn:${key}" role="doc-endnote" class="footnote"><p>\n\n${value}\n\n</p></li>`;
-        });
-
-        footNotesBlock += "</ol>\n";
-        footNotesBlock += "</div>\n";
-
+        const notes = this.notesBlock(footNotes, numberOf);
         const footnotePlaceholder = "<%? footnotes %>";
-
         if (input.includes(footnotePlaceholder)) {
-            return input.replaceAll(footnotePlaceholder, footNotesBlock);
+            return input.replaceAll(footnotePlaceholder, () => notes);
         }
-        return `${input}\n${footNotesBlock}`;
+        return notes ? `${input}\n${notes}` : input;
+    }
+
+    private notesBlock(
+        footNotes: Map<string, string>,
+        numberOf: (key: string) => number,
+    ): string {
+        if (footNotes.size === 0) {
+            return "";
+        }
+        const items = [...footNotes]
+            .map(([key, value]) => ({ key, value, number: numberOf(key) }))
+            .sort((a, b) => a.number - b.number)
+            .map(({ key, value, number }, index) => {
+                // Only when a note before it is explained on another slide.
+                const own = number === index + 1 ? "" : ` value="${number}"`;
+                return `<li id="fn:${key}" role="doc-endnote" class="footnote"${own}><p>\n\n${value}\n\n</p></li>`;
+            });
+        return `<div class="footnotes" role="doc-endnotes">\n<ol>\n${items.join("")}</ol>\n</div>\n`;
     }
 }

@@ -139,7 +139,10 @@ export class RevealServer {
                     await renderMarkdownFile(this.filePath);
                 } else {
                     let serveFile = file;
-                    const sourceDir = path.dirname(this.filePath);
+                    // No deck opened yet: a slide embedded in a note.
+                    const sourceDir = this.filePath
+                        ? path.dirname(this.filePath)
+                        : this._utils.vaultDirectory;
                     if (sourceDir !== this._utils.vaultDirectory) {
                         const srcPath = path.join(sourceDir, file);
                         if (existsSync(srcPath)) {
@@ -168,14 +171,14 @@ export class RevealServer {
     }
 
     getTargetUrl(target: TAbstractFile): URL {
-        const url = this._url;
+        const url = new URL(this._url.href);
         url.pathname = this.fixedEncodeURIComponent(target.path);
         return url;
     }
 
     private fixedEncodeURIComponent(str: string) {
         return str.replace(
-            /[!'()*]/g,
+            /[%!'()*]/g,
             (c) => `%${c.charCodeAt(0).toString(16)}`,
         );
     }

@@ -25,6 +25,14 @@ import { getSlideLines } from "./slideLines";
 
 export const REVEAL_PREVIEW_VIEW = "reveal-preview-view";
 
+function asUrl(text: string): URL | null {
+    try {
+        return new URL(text);
+    } catch {
+        return null;
+    }
+}
+
 export class RevealPreviewView extends ItemView {
     url = "about:blank";
     /** The deck this pane showed when Obsidian was closed. */
@@ -335,16 +343,23 @@ export class RevealPreviewView extends ItemView {
     }
 
     onMessage(msg: MessageEvent) {
+        // Obsidian and other plugins post messages to this window too.
+        if (msg.source !== this.getIframe()?.contentWindow) {
+            return;
+        }
         const data = String(msg.data);
         if (data.startsWith('{"slidey"') || /[?&]slidey-/.test(data)) {
             // Messages from Slidey's own deck copies (overview panel,
             // audience window, speaker view), not the preview's deck URL.
             return;
         }
+        const url = asUrl(data);
+        if (!url) {
+            return;
+        }
         this.setUrl(data, false);
 
-        const url = new URL(data);
-        let filename = decodeURI(url.pathname);
+        let filename = decodeURIComponent(url.pathname);
         filename = filename.substring(filename.lastIndexOf("/") + 1);
 
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
@@ -399,7 +414,7 @@ export class RevealPreviewView extends ItemView {
 
     getTargetLine(url: URL, source: string): number {
         const pageString = url.href.substring(url.href.lastIndexOf("#"));
-        const [, h, v] = this.urlRegex.exec(pageString);
+        const [, h, v] = this.urlRegex.exec(pageString) ?? [];
         const { yamlOptions, markdown } =
             this.yaml.parseYamlFrontMatter(source);
         const separators = this.yaml.getSlideOptions(yamlOptions);
@@ -440,6 +455,7 @@ export class RevealPreviewView extends ItemView {
     setUrl(url: string, rerender = true) {
         this.url = url;
         if (rerender) {
+            this.home = new URL(url);
             this.renderView();
         }
     }

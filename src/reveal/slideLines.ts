@@ -2,6 +2,7 @@ import type { Options } from "../@types";
 import {
     blocksToSlides,
     headingsToSlides,
+    maskFencedCode,
     slidesMode,
 } from "../obsidian/slidesMode";
 import type { YamlParser } from "../yaml/yamlParser";
@@ -26,6 +27,7 @@ export function getSlideLines(
         return new Map(starts.map((line, i) => [`${i},0`, line]));
     }
 
+    source = maskFencedCode(source);
     let store = new Map<number, string>();
 
     const l = getIdxOfRegex(/^/gm, source);

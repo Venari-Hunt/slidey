@@ -60,7 +60,7 @@ export function protectFencedCode(markdown: string): string {
         const fenceEnd = closingMatch
             ? closingMatch.index + closingMatch[0].length
             : markdown.length;
-        const trailingTerminatorMatch = /\r\n|\r|\n$/.exec(
+        const trailingTerminatorMatch = /(?:\r\n|\r|\n)$/.exec(
             markdown.slice(payloadStart, fenceEnd),
         );
         const closingMarkerEnd = trailingTerminatorMatch

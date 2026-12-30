@@ -125,14 +125,11 @@ export function separatorMarkers(markdown: string, options: Options): string {
     const vertical = options.verticalSeparator || DEFAULT_VERTICAL_SEPARATOR;
     const notes = options.notesSeparator || "note:";
     const step = options.stepBullets === true;
-    // A capture group keeps the separators in the split result (odd indexes).
-    const parts = markdown.split(
-        new RegExp(`(${separator}|${vertical})`, "gm"),
-    );
+    const parts = splitSlides(markdown, `${separator}|${vertical}`);
     return parts
         .map((part, index) => {
-            if (index % 2 || part === undefined) {
-                return part ?? "";
+            if (index % 2) {
+                return part;
             }
             const { lines, attrs } = readMarkers(part.split(/\r?\n/), 0);
             return withAttrs(
@@ -204,13 +201,11 @@ export function separatorOutline(
     separator = DEFAULT_SEPARATOR,
     vertical = DEFAULT_VERTICAL_SEPARATOR,
 ): HeadingSlide[] {
-    const parts = markdown.split(
-        new RegExp(`(${separator}|${vertical})`, "gm"),
-    );
+    const parts = splitSlides(markdown, `${separator}|${vertical}`);
     const slides: HeadingSlide[] = [];
     let line = 0;
     parts.forEach((part, index) => {
-        const lines = (part ?? "").split(/\r?\n/);
+        const lines = part.split(/\r?\n/);
         if (index % 2 === 0) {
             const { attrs } = readMarkers(lines, 0);
             const first = lines.findIndex((text) => text.trim());
@@ -384,6 +379,38 @@ function splitSections(markdown: string): Section[] {
         sections[sections.length - 1].lines.push(line);
     });
     return sections;
+}
+
+/**
+ * The same text with every character of its fenced code blocks replaced, line
+ * by line: a `---` in there no longer reads as a separator, and every other
+ * line and position stays where it was.
+ */
+export function maskFencedCode(markdown: string): string {
+    const inCode = fenceTracker();
+    return markdown
+        .split("\n")
+        .map((line) => (inCode(line) ? line.replace(/[^\r]/g, "x") : line))
+        .join("\n");
+}
+
+/** Slides at the even indexes, the separators between them at the odd ones. */
+function splitSlides(markdown: string, separators: string): string[] {
+    const parts: string[] = [];
+    let from = 0;
+    const found = maskFencedCode(markdown).matchAll(
+        new RegExp(separators, "gm"),
+    );
+    for (const match of found) {
+        if (!match[0]) {
+            continue;
+        }
+        const end = match.index + match[0].length;
+        parts.push(markdown.slice(from, match.index), match[0]);
+        from = end;
+    }
+    parts.push(markdown.slice(from));
+    return parts;
 }
 
 // Feed lines in order; answers whether each one is part of a fenced code

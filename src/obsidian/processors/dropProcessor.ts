@@ -1,5 +1,6 @@
 import type { Options, Processor } from "../../@types";
 import { CommentParser } from "../../obsidian/comment";
+import { processBySlide } from "../obsidianUtils";
 
 export class DropProcessor implements Processor {
     private slideCommentRegex = /<!--\s*(?:\.)?slide.*-->/;
@@ -7,37 +8,9 @@ export class DropProcessor implements Processor {
     private parser = new CommentParser();
 
     process(markdown: string, options: Options) {
-        let output = markdown;
-
-        markdown
-            .split(new RegExp(options.separator, "gmi"))
-            .map((slidegroup) => {
-                return slidegroup
-                    .split(new RegExp(options.verticalSeparator, "gmi"))
-                    .map((slide) => {
-                        if (slide.trim().length > 0) {
-                            const newSlide = this.transformSlide(
-                                slide,
-                                options,
-                            );
-                            const split = output.split(slide);
-                            if (split.length === 2) {
-                                output = split.join(newSlide);
-                            } else {
-                                const right = split.splice(1).join(slide);
-                                const left = split[0];
-                                const both = [left, right];
-                                output = both.join(newSlide);
-                            }
-                            return newSlide;
-                        }
-                        return slide;
-                    })
-                    .join(options.verticalSeparator);
-            })
-            .join(options.separator);
-
-        return output;
+        return processBySlide(markdown, options, (slide) =>
+            slide.trim() ? this.transformSlide(slide, options) : slide,
+        );
     }
 
     transformSlide(slide: string, options: Options) {

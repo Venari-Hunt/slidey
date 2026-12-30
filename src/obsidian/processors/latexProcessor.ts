@@ -3,17 +3,9 @@ import { processBySlide } from "../obsidianUtils";
 
 export class LatexProcessor implements Processor {
     process(markdown: string, options: Options) {
-        let output = markdown;
-        processBySlide(markdown, options, (slide) => {
-            let newSlide = slide;
-            if (slide.includes("$")) {
-                newSlide = this.skipCodeBlocks(slide);
-                output = output.replace(slide, () => newSlide);
-            }
-            return newSlide;
-        });
-
-        return output;
+        return processBySlide(markdown, options, (slide) =>
+            this.skipCodeBlocks(slide),
+        );
     }
 
     skipCodeBlocks(markdown: string): string {

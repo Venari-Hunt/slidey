@@ -1,5 +1,6 @@
 import type { Options, Processor } from "../../@types";
 import { CommentParser } from "../../obsidian/comment";
+import { processBySlide } from "../obsidianUtils";
 
 export class SkipSlideProcessor implements Processor {
     private slideCommentRegex = /<!--\s*(?:\.)?slide.*-->/;
@@ -7,35 +8,12 @@ export class SkipSlideProcessor implements Processor {
     private parser = new CommentParser();
 
     process(markdown: string, options: Options) {
-        let output = markdown;
-
-        markdown
-            .split(new RegExp(options.separator, "gmi"))
-            .map((slidegroup) => {
-                return slidegroup
-                    .split(new RegExp(options.verticalSeparator, "gmi"))
-                    .map((slide) => {
-                        let newSlide = slide;
-
-                        if (this.slideCommentRegex.test(slide)) {
-                            const [match] = this.slideCommentRegex.exec(slide);
-                            const comment = this.parser.parseLine(match);
-
-                            if (
-                                comment.hasAttribute("skip") &&
-                                comment.getAttribute("skip") === "true"
-                            ) {
-                                newSlide =
-                                    '<!-- slide data-visibility="hidden" -->';
-                            }
-                        }
-                        // avoid replacement behaviors for special characters like $
-                        output = output.replace(slide, () => newSlide);
-                        return newSlide;
-                    })
-                    .join(options.verticalSeparator);
-            })
-            .join(options.separator);
-        return output;
+        return processBySlide(markdown, options, (slide) => {
+            const match = this.slideCommentRegex.exec(slide);
+            const comment = match && this.parser.parseLine(match[0]);
+            return comment?.getAttribute("skip") === "true"
+                ? '<!-- slide data-visibility="hidden" -->'
+                : slide;
+        });
     }
 }

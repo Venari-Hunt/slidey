@@ -13,6 +13,7 @@ import {
     styleClass,
 } from "../../presets";
 import { restoreFencedCode } from "../fencedCode";
+import { processBySlide } from "../obsidianUtils";
 
 /** Which list a processor resolves: presets, or the styles split from them. */
 interface LookKind {
@@ -85,30 +86,15 @@ export class PresetProcessor implements Processor {
                 byName.set(preset.name, preset);
             }
         }
-        let output = markdown;
-
-        for (const slide of this.eachSlide(markdown, options)) {
-            if (!slide.trim()) {
-                continue;
-            }
-            const newSlide = this.transformSlide(
-                auto ? separateQuoteCredit(slide) : slide,
-                deckPreset || auto?.(restoreFencedCode(slide)) || "",
-                byName,
-            );
-            if (newSlide !== slide) {
-                output = output.split(slide).join(newSlide);
-            }
-        }
-        return output;
-    }
-
-    private *eachSlide(markdown: string, options: Options): Generator<string> {
-        for (const group of markdown.split(
-            new RegExp(options.separator, "gmi"),
-        )) {
-            yield* group.split(new RegExp(options.verticalSeparator, "gmi"));
-        }
+        return processBySlide(markdown, options, (slide) =>
+            slide.trim()
+                ? this.transformSlide(
+                      auto ? separateQuoteCredit(slide) : slide,
+                      deckPreset || auto?.(restoreFencedCode(slide)) || "",
+                      byName,
+                  )
+                : slide,
+        );
     }
 
     private transformSlide(

@@ -28,6 +28,10 @@ Hung windows (0.15.1): a hidden export window that never finished blocked the pr
 
 Gotcha: headless Chrome's `--print-to-pdf` flag prints before reveal lays out → blank 1 KB PDF. Always wait for `.pdf-page` first.
 
+## HTML export
+
+`src/reveal/revealExporter.ts`, run by the preview server on `?export=true`. It replaces the whole folder `<exportDirectory>/<note name>`, so `isEarlierExport()` first checks that the folder is missing, empty, or holds an `index.html` made with reveal and no notes; anything else stops the export with a message. `ObsidianUtils.exportFolder` turns an empty setting into the default `/export`.
+
 ## PowerPoint export (0.21.0)
 
 `exportDeckToPptx()` in `src/reveal/pdfExporter.ts`, library `pptxgenjs` (dynamic import). Same hidden-window + `withTimeout` steps as PDF, URL `?print-pdf&pdfSeparateFragments=false&slidey-pptx` (one page per slide; the template skips `window.print()` for any `slidey-` flag).
