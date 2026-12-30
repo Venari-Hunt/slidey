@@ -119,6 +119,9 @@ describe("embedded notes", () => {
         const out = embed({ "a.md": "A ![[b]]", "b.md": "B ![[a]]" }, "![[a]]");
         expect(out).toContain("A");
         expect(out).toContain("B");
+        const whole = deck("![[a]]", { "a.md": "A1 ![[b]]", "b.md": "B1 ![[a]]" });
+        expect(whole.match(/A1/g)).toHaveLength(1);
+        expect(whole.match(/B1/g)).toHaveLength(1);
     });
 
     test("the same note twice is fine", () => {

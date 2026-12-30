@@ -94,7 +94,9 @@ export class MultipleFileProcessor implements Processor {
 
             const key = `${fileName}#${header ?? ""}`;
             if (this.open.includes(key)) {
-                return matched;
+                // Not `matched`: the deck is run through here until nothing
+                // changes, and the next run would open it again.
+                return "";
             }
 
             const content = this.utils.parseFile(fileName, header);

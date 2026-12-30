@@ -193,7 +193,7 @@ export class ObsidianUtils implements MediaCollector {
         const folder =
             this.settings.exportDirectory?.trim() ||
             DEFAULT_SETTINGS.exportDirectory;
-        return folder.replace(/^\/+|\/+$/g, "");
+        return folder.split("/").filter(Boolean).join("/");
     }
 
     get exportDirectory(): string {
